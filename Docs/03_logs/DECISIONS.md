@@ -326,6 +326,69 @@ Mengadopsi pendekatan **Hexagonal Architecture (Ports and Adapters) / Dependency
 - Seluruh referensi skema basis data di naskah (BAB 1, BAB 2, BAB 3) diselaraskan menjadi "skema 21 tabel domain".
 - Gambar 3.18 dan teks penjabaran tabel di §3.6.1 merefleksikan 21 tabel domain ini secara presisi.
 
+---
+
+## ADR-015: Keputusan Fondasi Development — Monorepo, Single-Owner Tenancy, Keycloak AuthN-Only, MikroORM, dan Penamaan Modul
+
+**Tanggal:** 2026-11-28
+**Status:** Accepted (ACC user)
+**Menyempurnakan:** ADR-006, ADR-011, ADR-014
+**Konteks:**
+Memasuki fase implementasi (*development from scratch* pada Sprint 0), terdapat beberapa keputusan teknis fondasional yang belum terkunci secara seragam di dokumentasi: struktur folder kode baru, batasan kepemilikan tenant (single-owner vs multi-owner SaaS), pembagian tanggung jawab antara Keycloak dan Dynamic RBAC (F02), pilihan ORM NestJS yang menegakkan isolasi modular, serta konsistensi penamaan modul di kode.
+
+**Keputusan:**
+1. **Struktur Monorepo:** Seluruh kode baru berada pada satu repositori di bawah `Project/`: `Project/backend/` (NestJS), `Project/frontend/` (Flutter Web), dan `Project/infra/` (`docker-compose.yml`, export realm Keycloak). Kode lama dipindahkan ke `_legacy/` dan diabaikan oleh Git (`.gitignore`).
+2. **Tenancy Single-Owner Multi-Building:** Satu instalasi sistem melayani **satu pemilik** dengan banyak gedung. Tidak diperlukan kolom `owner_id` pada tabel `buildings`. Pemilik memiliki visibilitas lintas semua gedung, sedangkan pengelola dan penghuni dibatasi pada gedung sesuai penugasan (`building_id`).
+3. **Pemisahan AuthN vs AuthZ:** Keycloak OIDC digunakan **hanya untuk autentikasi** (login, registrasi penghuni, verifikasi email, lupa kata sandi, dan manajemen sesi). Backend NestJS memvalidasi JWT secara *stateless* via JWKS dan memetakan klaim `sub` ke `users.keycloak_sub` (auto-provision saat login pertama). Seluruh role dan permission (F02 Dynamic RBAC) dikelola penuh di basis data PostgreSQL (`roles`, `permissions`, `user_roles`, `role_permissions`); role bawaan Keycloak tidak dipakai untuk otorisasi bisnis. Akun staf dibuat oleh pemilik melalui backend (Keycloak Admin API), sedangkan calon penghuni dapat melakukan registrasi mandiri.
+4. **Scope Role per Gedung (`user_roles`):** Tabel `user_roles` menggunakan PK `id` (UUID), `user_id` FK, `role_id` FK, dan `building_id` (UUID nullable soft-ref `>buildings`; `NULL` berarti peran global seperti Owner), disertai *partial unique index* PostgreSQL `(user_id, role_id) WHERE building_id IS NULL` dan `(user_id, role_id, building_id) WHERE building_id IS NOT NULL` agar satu pengelola dapat memegang beberapa gedung dengan peran berbeda. Kolom `users.assigned_building_id` dihapus.
+5. **ORM Backend — MikroORM:** Menggunakan MikroORM (`@mikro-orm/nestjs` + `@mikro-orm/postgresql`). Alasan: pendaftaran entity per modul (`MikroOrmModule.forFeature`) menegakkan batas modul di level kode, memiliki Unit of Work + identity map, mendukung `LockMode.PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE` untuk anti-bentrok booking), migration PostgreSQL, tipe `NUMERIC`, `JSONB`, serta *partial index*, aktif dirawat, dan *type-safe*.
+6. **Penamaan Modul di Kode:** Mengikuti penamaan BAB 3: `auth`, `building`, `room`, `lease`, `finance`, `maintenance`, `inventory`, `guest`, `notification`, dan `ai-assistant`. Nama tabel tetap mengikuti ERD (misalnya tabel `occupancies` dikelola oleh modul `lease`).
+
+**Alternatif:**
+- *Prisma ORM:* Ditolak — Prisma Client bersifat global sehingga mengaburkan batas akses antar-modul dan penguncian baris memerlukan raw SQL.
+- *TypeORM:* Ditolak — laju pemeliharaan lebih lambat dan *type-safety* lebih lemah dibanding MikroORM.
+- *Multi-owner SaaS sejak hari pertama:* Ditolak — menambah kompleksitas isolasi organisasi tanpa kebutuhan langsung pada lingkup PA.
+
+**Konsekuensi:**
+- Revisi ERD pada tabel `users` dan `user_roles`.
+- Seluruh dokumen `STACK.md`, `ARCHITECTURE.md`, `API_STYLE.md`, `DATABASE_SCHEMA.md`, `INTEGRASI_ANTAR_MODUL.md`, `AGENTS.md`, dan `Project/docs/` diselaraskan ke NestJS + MikroORM + PostgreSQL + Keycloak + Flutter Web.
+
+---
+
+## ADR-016: Kebijakan Refund Dinamis (`refund_requests`), Kelengkapan Kolom ADR-013, dan State Machine Status Sewa
+
+**Tanggal:** 2026-11-28
+**Status:** Accepted (ACC user)
+**Menyempurnakan:** ADR-013, ADR-014
+**Konteks:**
+Audit pra-implementasi menemukan bahwa kolom konfigurasi DP & pembatalan pada ADR-013 serta rincian data alur refund semi-manual pada BPMN 10 belum terpetakan di ERD `erd_sistem_dinamis.html`, saklar untuk modul `notification` dan `ai-assistant` belum tercantum di `building_settings`, dan nama status sewa pada `occupancies.status` masih berbeda-beda antar dokumen (`DAFTAR_FITUR.md`, BPMN 01, dan BPMN 10).
+
+**Keputusan:**
+1. **Tabel Baru `refund_requests` di Modul `finance` (O1):** Skema ERD diperbarui menjadi **22 tabel domain** (25 entitas fisik). Kolom `refund_requests`: `id` (uuid PK), `building_id` (uuid `>buildings`), `occupancy_id` (uuid `>occupancies`), `requested_by_user_id` (uuid `>users`), `reason` (text), `bank_name` (string), `account_number` (string), `account_holder` (string), `requested_amount` (decimal), `cancellation_fee_applied` (decimal, default 0), `approved_amount` (decimal nullable), `status` (enum: `requested`, `approved`, `rejected`, `completed`), `reviewed_by_user_id` (uuid `>users` nullable), `reviewed_at` (timestamp nullable), `proof_url` (string nullable), dan `completed_at` (timestamp nullable). Klausul "nol tabel baru" pada ADR-013 ditujukan khusus untuk mekanisme DP/cicilan (*Two-Phase Invoicing*), sehingga penambahan tabel audit `refund_requests` tidak bertentangan dengan ADR-013.
+2. **Kebijakan Pembatalan & Refund Dinamis per Gedung (`building_settings`):**
+   - Kolom ADR-013: `booking_fee_mode` (`FULL_MONTH` | `FIXED_DP` | `NO_DP`), `dp_amount` (decimal), `dp_expiry_hours` (int, default 24), `settlement_lead_days` (int, default 3), `cancellation_grace_days` (int, default 14).
+   - Potongan pembatalan fleksibel pilihan pemilik: `cancellation_fee_type` (`NONE` | `PERCENTAGE` | `FIXED`, default `PERCENTAGE`) dan `cancellation_fee_value` (decimal).
+   - Kebijakan pembatalan terlambat (`< cancellation_grace_days`) pilihan pemilik: `late_cancellation_policy` (`FORFEIT` | `MANUAL_OVERRIDE`, default `FORFEIT`). Jika `FORFEIT`, dana hangus otomatis; jika `MANUAL_OVERRIDE`, pengelola dapat menetapkan nominal pengembalian sebagian secara manual.
+   - Aktor pengaju pembatalan: **penghuni** (mandiri melalui portal) maupun **pengelola** (mewakili penghuni, misalnya permintaan lewat WhatsApp), tercatat pada `requested_by_user_id`.
+   - Batas setelah *check-in*: apabila sewa sudah berstatus `active`, **tidak ada refund**; keluar lebih awal dicatat sebagai *early checkout* (`completed`) tanpa pengembalian dana.
+3. **Kelengkapan Kolom Lain:**
+   - `building_settings`: ditambahkan `is_notification_active` (bool) dan `is_ai_active` (bool) agar keenam modul opsional (O1–O6) memiliki saklar eksplisit per gedung.
+   - `invoices`: ditambahkan `type` (enum: `DP`, `SETTLEMENT`, `RECURRING`, `FINE`); status invoice resmi: `unpaid`, `paid`, `overdue`, `cancelled`, `refunded`.
+4. **State Machine Resmi Status Sewa (`occupancies.status`):**
+   - Alur utama: `pending_approval` *(opsional, jika `SELF_SERVICE_APPROVAL`)* → `pending_payment` *(opsional, jika `finance` aktif & membutuhkan bayar awal)* → `reserved` *(terkonfirmasi/DP lunas, belum check-in)* → `active` *(pelunasan lunas + check-in)* → `completed` *(check-out normal atau early check-out tanpa refund)*.
+   - Cabang terminal: `rejected` *(ditolak dari `pending_approval`)*, `expired` *(tagihan awal/DP melewati `dp_expiry_hours`)*, `cancelled` *(dibatalkan sebelum check-in)*.
+   - Jika modul `finance` nonaktif pada gedung terkait, alur langsung menuju `reserved` (atau `active` saat check-in) tanpa melalui `pending_payment`.
+
+**Alternatif:**
+- *Menyimpan data refund di tabel `occupancies`:* Ditolak — mencampur data finansial ke modul core (`lease`) dan kolom menjadi mati ketika `finance` nonaktif.
+- *Mencatat refund sebagai baris `payments` bernilai negatif:* Ditolak — tidak memiliki siklus pengajuan, persetujuan, dan bukti transfer audit.
+
+**Konsekuensi:**
+- ERD `erd_sistem_dinamis.html` diperbarui menjadi 22 tabel domain.
+- `DAFTAR_FITUR.md` serta README BPMN 01 dan 10 diselaraskan ke state machine dan kebijakan refund di atas.
+- Sinkronisasi naskah `PA/latex/chapters/bab3.tex` terkait 22 tabel dan ADR-015/016 akan diajukan terpisah mengikuti protokol revisi before/after.
+
+
 
 
 

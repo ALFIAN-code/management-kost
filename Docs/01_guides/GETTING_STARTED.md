@@ -1,72 +1,50 @@
 # Getting Started — Federated
 
-> Panduan setup untuk manusia & AI. Baca ini sebelum menjalankan command apa pun.
+> Panduan setup environment lokal untuk manusia & AI. Selalu merujuk ke stack aktif (`NestJS + PostgreSQL + Keycloak + Flutter Web`).
 
-**Terakhir diupdate:** 2025-09-19
+**Terakhir diupdate:** 2026-11-28
 
 ## Prasyarat
 
 | Kebutuhan | Versi minimal | Cara cek |
 |---|---|---|
-| PHP | 8.2 | `php -v` |
-| Composer | 2.x | `composer -v` |
-| Node | 18+ | `node -v` |
-| Flutter SDK | 3.8.1 | `flutter --version` |
-| MySQL | 8.x | `mysql --version` |
-| Docker | optional | `docker --version` |
+| Node.js | 20+ (disarankan 22/26) | `node -v` |
+| npm | 10+ | `npm -v` |
+| Flutter SDK | 3.41.x (channel stable) | `flutter --version` |
+| Docker & Docker Compose | 24+ / Compose v2 | `docker --version && docker compose version` |
 
-## Install
+## Struktur Workspace Aktif
+
+- `Project/infra/` — Orkestrasi container (`docker-compose.yml`), konfigurasi realm Keycloak, dan `.env.example`. *(Di-scaffold pada Sprint 0 Bagian C)*
+- `Project/backend/` — Backend NestJS + MikroORM + PostgreSQL. *(Di-scaffold pada Sprint 0 Bagian C)*
+- `Project/frontend/` — Frontend Flutter Web Clean Architecture. *(Di-scaffold pada Sprint 0 Bagian C)*
+- `_legacy/` — Arsip kode lama (Laravel + Flutter lama), *gitignored*, hanya sebagai referensi.
+
+## Langkah Setup Lokal (Setelah Sprint 0 Bagian C)
 
 ```bash
-# Backend
-cd Project/backend-wismaamalgorontalo
-composer install
-npm install
+# 1. Jalankan PostgreSQL & Keycloak
+cd Project/infra
 cp .env.example .env
-php artisan key:generate
+docker compose up -d postgres keycloak
 
-# Frontend
-cd ../fe_wisma_amal_gorontalo
+# 2. Setup & jalankan Backend (NestJS)
+cd ../backend
+cp .env.example .env
+npm install
+npx mikro-orm migration:up
+npm run start:dev
+
+# 3. Setup & jalankan Frontend (Flutter Web)
+cd ../frontend
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+flutter run -d chrome
 ```
-
-## Setup Environment
-
-1. Copy `Project/backend-wismaamalgorontalo/.env.example` → `.env`
-2. Isi variable wajib (lihat `Docs/00_overview/ARCHITECTURE.md`):
-   ```
-   DB_HOST=127.0.0.1
-   DB_DATABASE=wisma_amal
-   MIDTRANS_SERVER_KEY=
-   MIDTRANS_CLIENT_KEY=
-   ```
-3. Setup RBAC: `php artisan migrate --seed` (seed roles: pemilik, pengelola, penghuni)
-4. Aktifkan modul: cek `modules_statuses.json` semua `true` untuk dev
-
-## Menjalankan Project
-
-| Perintah | Fungsi | Command |
-|---|---|---|
-| Dev backend | serve + queue + pail + vite | `composer run dev` (dari backend) |
-| Dev frontend | run app | `flutter run` (dari fe) |
-| Test backend | Pest | `php artisan test` |
-| Analyze frontend | Lint | `flutter analyze` |
-| Docs generate | PA docx | `python -m pip install python-docx && python scripts/generate_docx.py` |
 
 ## Verifikasi Setup Berhasil
 
-- [ ] `GET /docs/api` (Scramble) bisa dibuka
-- [ ] Login multi-role berhasil (pemilik/pengelola/penghuni)
-- [ ] `flutter analyze` 0 issue
-- [ ] `Docs/00_overview/STATE.md` sesuai fase
-
-## Troubleshooting
-
-| Masalah | Solusi |
-|---|---|
-| `module not found` | `php artisan module:list` & cek `modules_statuses.json` |
-| `flutter analyze` error | `dart fix --apply` lalu cek lagi |
-| Midtrans callback gagal | cek `MIDTRANS_SERVER_KEY` & webhook URL |
-
-> Jika AI menemukan langkah yang belum tertulis tapi dibutuhkan, usulkan update ke file ini (L1 tanya dulu).
+- [ ] Container `postgres` dan `keycloak` berstatus `healthy` / berjalan normal.
+- [ ] `GET http://localhost:3000/api/v1/health` mengembalikan status `200` dengan amplop JSON standar.
+- [ ] Swagger UI terbuka di `http://localhost:3000/api/docs`.
+- [ ] Login melalui Keycloak OIDC dari Flutter Web berhasil dan `GET /api/v1/auth/me` mengembalikan profil user.
+- [ ] `flutter analyze` menghasilkan 0 issue dan test backend lulus.

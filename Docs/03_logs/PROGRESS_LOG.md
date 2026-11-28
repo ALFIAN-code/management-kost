@@ -4,6 +4,28 @@
 
 ---
 
+## [2026-11-28 17:52] Sprint 0 Bagian B — Ratifikasi ADR-015/016, Revisi ERD 22 Tabel, & Sinkronisasi Docs Stack/API
+**Status:** Selesai
+**Dikerjakan:**
+- Menambahkan **ADR-015** (monorepo `Project/{backend,frontend,infra}`, single-owner tenancy, Keycloak AuthN-only, `user_roles` scoped per gedung, MikroORM, penamaan 10 modul) dan **ADR-016** (tabel `refund_requests` di `finance`, kebijakan potongan & keterlambatan pembatalan dinamis, saklar `is_notification_active`/`is_ai_active`, `invoices.type`, serta state machine resmi `occupancies.status`) ke `Docs/03_logs/DECISIONS.md`.
+- Merevisi `PA/docs/System design/04-ERD/erd_sistem_dinamis.html` menjadi 22 tabel domain dan merender ulang `erd_sistem_dinamis.svg` serta `erd_sistem_dinamis.png` (tanpa mengubah gambar `PA/latex/`).
+- Menyelaraskan `PA/docs/System design/DAFTAR_FITUR.md`, `02-BPMN/01_alokasi_penempatan_hunian/README.md`, dan `02-BPMN/10_pembatalan_sewa_dan_refund/README.md` terhadap state machine resmi dan kebijakan refund ADR-016.
+- Menulis ulang dan menyinkronkan dokumentasi teknis ke stack aktif (NestJS + MikroORM + PostgreSQL + Keycloak OIDC + Flutter Web): `Docs/00_overview/STACK.md`, `Docs/00_overview/ARCHITECTURE.md`, `Docs/02_reference/API_STYLE.md`, `Docs/02_reference/DATABASE_SCHEMA.md`, `Docs/02_reference/INTEGRASI_ANTAR_MODUL.md`, `Docs/01_guides/CONVENTIONS.md`, `Docs/01_guides/GETTING_STARTED.md`, `AGENTS.md`, dan `Project/docs/`.
+**File yang diubah:**
+- `PA/docs/System design/04-ERD/erd_sistem_dinamis.{html,svg,png}`
+- `PA/docs/System design/DAFTAR_FITUR.md`, `02-BPMN/01_.../README.md`, `02-BPMN/10_.../README.md`
+- `AGENTS.md`, `Docs/00_overview/{STACK,ARCHITECTURE,STATE}.md`, `Docs/01_guides/{CONVENTIONS,GETTING_STARTED}.md`, `Docs/02_reference/{API_STYLE,DATABASE_SCHEMA,INTEGRASI_ANTAR_MODUL}.md`, `Docs/03_logs/{DECISIONS,PROGRESS_LOG}.md`
+- `Project/docs/{README.md,00_overview/ARCHITECTURE.md,00_overview/STATE.md,03_logs/PROGRESS_LOG.md}`
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `Docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`, `Project/docs/00_overview/STATE.md`
+**Belum selesai / next steps:**
+- Lanjut ke Sprint 0 Bagian C: scaffolding `Project/infra/`, `Project/backend/`, dan `Project/frontend/`.
+- Sinkronisasi `PA/latex/chapters/bab3.tex` terkait 22 tabel & ADR-015/016 akan dilakukan terpisah dengan protokol before/after.
+**Catatan/masalah:**
+- Naskah `PA/latex/chapters/*.tex` dan diagram LaTeX tidak diubah sesuai protokol revisi naskah.
+
+---
+
 ## [2026-11-28 17:32] Sprint 0 Bagian A — Rapikan Repo & Pindahkan Project Lama ke `_legacy/`
 **Status:** Selesai
 **Dikerjakan:**

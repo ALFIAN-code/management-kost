@@ -1,19 +1,18 @@
 # Project State — Kode
 
-**Terakhir diupdate:** 2026-09-22 11:00
-**Fase:** Development — backend modular aktif, frontend semi-clean; **local env ready** (MySQL Docker `wisma-mysql`, `.env` mysql, migrate+seed OK, serve :8000 verified, FE pub get + build_runner + analyze 0 error)
+**Terakhir diupdate:** 2026-11-28
+**Fase:** Sprint 0 (Fondasi) — Bagian A (repo & `_legacy/`) dan Bagian B (ADR-015/016, ERD 22 tabel, kontrak stack/API) selesai; siap menuju Bagian C (*scaffolding* `Project/infra`, `Project/backend`, `Project/frontend`).
 
-## Backend
+## Status Komponen
 
-- 9 modul aktif, Repository-Service pattern, Sanctum + Spatie RBAC, Midtrans terintegrasi di Finance.
-- API docs via Scramble `/docs/api`.
-
-## Frontend
-
-- Semi-clean (concrete repo), BLoC + GetIt + AutoRoute. Fitur auth (login/register/guard/token) done.
-- Target: fitur baru wajib full Clean (UseCase + interface).
+| Komponen | Path | Status | Catatan |
+|---|---|---|---|
+| Infra | `Project/infra/` | ⚪ Belum di-scaffold | Target Sprint 0 Bagian C: `docker-compose.yml` (PostgreSQL 16 + Keycloak) + export realm |
+| Backend | `Project/backend/` | ⚪ Belum di-scaffold | Target Sprint 0 Bagian C: NestJS + MikroORM + JWKS guard + `TenantScopeGuard` + `ModuleRegistry` + EventBus |
+| Frontend | `Project/frontend/` | ⚪ Belum di-scaffold | Target Sprint 0 Bagian C: Flutter Web Clean Architecture + OIDC login + shell layout |
+| Legacy | `_legacy/` | 📦 Arsip (gitignored) | Kode Laravel + Flutter lama sebagai referensi lokal |
 
 ## Next
 
-1. Lengkapi `backend/docs/modules/*.md` per modul dari kode aktual.
-2. Audit `fe/lib/` vs guideline — catat deviasi di `fe/docs/03_logs/DECISIONS.md`.
+1. Laksanakan Sprint 0 Bagian C: scaffolding `Project/infra/`, `Project/backend/`, dan `Project/frontend/` hingga login Keycloak → `GET /api/v1/auth/me` berjalan.
+2. Masuk Sprint 1: implementasi 4 modul Core (`auth`, `building`, `room`, `lease`) + Dashboard hunian (Skenario E).

@@ -2,6 +2,21 @@
 
 ---
 
+## [2026-11-28 17:52] Reset Hub `Project/docs/` ke Arsitektur Baru (NestJS + MikroORM + Flutter Web)
+
+**Status:** Selesai
+**Dikerjakan:**
+- Mereset `Project/docs/README.md`, `Project/docs/00_overview/ARCHITECTURE.md`, dan `Project/docs/00_overview/STATE.md` agar mencerminkan proyek *build from scratch* di `Project/backend/` (NestJS + MikroORM + PostgreSQL), `Project/frontend/` (Flutter Web Clean Architecture), dan `Project/infra/` (Docker Compose + Keycloak), sementara kode lama berada di `_legacy/`.
+**Dokumen yang diupdate:**
+- `Project/docs/README.md`
+- `Project/docs/00_overview/ARCHITECTURE.md`
+- `Project/docs/00_overview/STATE.md`
+- `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjut ke Sprint 0 Bagian C: scaffolding `Project/infra/`, `Project/backend/`, dan `Project/frontend/`.
+
+---
+
 ## [2026-10-21 20:05] Terjemahan Bahasa Inggris FE & BE, Perbaikan Safari (Local CanvasKit), & Redeploy Server
 
 **Status:** Selesai

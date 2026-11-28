@@ -1,25 +1,34 @@
 # Arsitektur Kode — Hub Project
 
-**Terakhir diupdate:** 2025-09-20
+**Terakhir diupdate:** 2026-11-28
 
 ## Overview
 
-**Refactoring Sistem Manajemen Rumah Kost dengan Arsitektur Modular Monolithic Berbasis Kerangka Kerja Scrum** (Studi Kasus: Wisma Amal Gorontalo). Backend Laravel 11 Modular Monolith + frontend Flutter BLoC. 1 deployment backend, modul toggle via `modules_statuses.json`.
+Implementasi *from scratch* **Sistem Manajemen Rumah Kost Multi-Gedung** dengan arsitektur **Modular Monolith** (ADR-011, ADR-012, ADR-014, ADR-015, ADR-016):
+- **Backend (`Project/backend/`):** NestJS (TypeScript) + MikroORM + PostgreSQL 16 + Keycloak OIDC (AuthN-only via JWKS).
+- **Frontend (`Project/frontend/`):** Flutter Web (SDK 3.41.x) dengan BLoC, GetIt, AutoRoute, Dio, dan Clean Architecture per modul (`lib/modules/<modul>/{data,domain,presentation}`).
+- **Infra (`Project/infra/`):** Docker Compose untuk PostgreSQL, Keycloak, backend, dan frontend.
 
-## Pointer
+## Daftar Modul (10 Modul — ADR-015)
 
-| Scope | Dokumen | Sumber adopt |
+| Tipe | Modul | Tabel Utama / Tanggung Jawab |
 |---|---|---|
-| Backend detail | [backend/docs/00_overview/ARCHITECTURE.md](../backend-wismaamalgorontalo/docs/00_overview/ARCHITECTURE.md) | `KNOWLEDGE_BASE.md` |
-| Frontend detail | [fe/docs/00_overview/ARCHITECTURE.md](../fe_wisma_amal_gorontalo/docs/00_overview/ARCHITECTURE.md) | `CLEAN_ARCHITECTURE_GUIDELINE.md` + `README.md` |
-| Global hub | [Docs/00_overview/ARCHITECTURE.md](../../Docs/00_overview/ARCHITECTURE.md) | — |
+| Core (`M1`) | `auth` | `users`, `user_profiles`, `roles`, `permissions`, `user_roles`, `role_permissions` (Dynamic RBAC per gedung) |
+| Core (`M2`) | `building` | `buildings`, `building_settings` (kebijakan booking/DP/refund + saklar 6 modul opsional) |
+| Core (`M3`) | `room` | `room_types`, `rooms`, `room_images` |
+| Core (`M4`) | `lease` | `occupancies`, `occupancy_members` + Occupancy Dashboard |
+| Opsional (`O1`) | `finance` | `invoices`, `payments`, `fines`, `expenses`, `refund_requests` + `MidtransAdapter` |
+| Opsional (`O2`) | `maintenance` | `damage_reports`, `damage_report_logs`, `maintenance_schedules` |
+| Opsional (`O3`) | `inventory` | `inventories`, `room_inventories` |
+| Opsional (`O4`) | `guest` | `guests` |
+| Opsional (`O5`) | `notification` | `notification_logs` + `WhatsAppAdapter` / `EmailAdapter` |
+| Opsional (`O6`) | `ai-assistant` | MCP Server JSON-RPC 2.0 (*stateless read-only* lewat `QueryGateway`) |
 
-## Modul Aktif (dari modules_statuses.json)
+## Rujukan Kontrak
 
-Room, Resident, Finance, Maintenance, Auth, Inventory (+Iventory typo), Setting, Rental, Notification — semua `true`.
-
-## Aturan Routing AI
-
-- Ubah API/DB/migration → baca `backend/docs/` dulu.
-- Ubah UI/BLoC → baca `fe/docs/` dulu.
-- Ubah keduanya → baca `Docs/02_reference/INTEGRASI_ANTAR_MODUL.md` untuk kontrak.
+| Topik | Dokumen Acuan |
+|---|---|
+| Global Hub & Stack | [Docs/00_overview/ARCHITECTURE.md](../../Docs/00_overview/ARCHITECTURE.md), [Docs/00_overview/STACK.md](../../Docs/00_overview/STACK.md) |
+| Kontrak REST API | [Docs/02_reference/API_STYLE.md](../../Docs/02_reference/API_STYLE.md) |
+| Skema 22 Tabel DB | [Docs/02_reference/DATABASE_SCHEMA.md](../../Docs/02_reference/DATABASE_SCHEMA.md) |
+| Komunikasi Antar-Modul | [Docs/02_reference/INTEGRASI_ANTAR_MODUL.md](../../Docs/02_reference/INTEGRASI_ANTAR_MODUL.md) |

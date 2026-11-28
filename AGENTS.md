@@ -26,10 +26,10 @@ Baca berurutan, jangan dilompat:
 3. `Docs/00_overview/ARCHITECTURE.md` → **hub federasi**: tentukan scope task.
 4. **Routing (pilih satu):**
    - **Task PA (naskah/desain):** → baca `PA/docs/03_logs/PROGRESS_LOG.md` → `PA/docs/00_overview/STATE.md` → `PA/docs/00_overview/ARCHITECTURE.md` → `PA/docs/01_guides/PANDUAN_PENULISAN.md` → `PA/docs/02_reference/SKILL_BLOCKERS.md` → `PA/latex/chapters/bab*.tex` + `PA/latex/refs/references.bib` + `PA/docs/System design/`.
-   - **Task Project (kode):** → baca `Project/docs/00_overview/STATE.md` → `Project/docs/00_overview/ARCHITECTURE.md` → pilih `backend-wismaamalgorontalo/docs/` ATAU `fe_wisma_amal_gorontalo/docs/` → modul yang relevan.
-5. `Docs/00_overview/STACK.md` → cek stack (Laravel 11 modular + Flutter BLoC).
-6. `Docs/03_logs/DECISIONS.md` → cek ADR yang membatasi pendekatan (modulith, Scrum, numeric citation).
-7. `Docs/01_guides/GLOSSARY.md` → istilah Wisma (Penghuni vs Calon, dll).
+   - **Task Project (kode):** → baca `Project/docs/00_overview/STATE.md` → `Project/docs/00_overview/ARCHITECTURE.md` → cek kontrak di `Docs/02_reference/` (`API_STYLE.md`, `DATABASE_SCHEMA.md`, `INTEGRASI_ANTAR_MODUL.md`) → lanjut ke `Project/backend/`, `Project/frontend/`, atau `Project/infra/`.
+5. `Docs/00_overview/STACK.md` → cek stack (NestJS Modular Monolith + MikroORM + PostgreSQL + Keycloak OIDC + Flutter Web BLoC).
+6. `Docs/03_logs/DECISIONS.md` → cek ADR yang membatasi pendekatan (modulith, Scrum, numeric citation, single-owner tenancy).
+7. `Docs/01_guides/GLOSSARY.md` → istilah sistem manajemen kost (Penghuni vs Calon Penghuni, Pengelola, Pemilik, dll).
 
 **Jika file belum ada/kosong:** jangan menebak — tanya user atau scan codebase lalu konfirmasi (L1).
 **Jika instruksi chat bertentangan dengan DECISIONS:** konfirmasi eksplisit sebelum override.
@@ -60,9 +60,9 @@ Baca berurutan, jangan dilompat:
 
 - Unit kecil, mudah direview. Jangan ubah schema/arsitektur/konvensi tanpa izin.
 - Dampak besar (auth, payment Midtrans, migrasi, breaking) → tanya dulu.
-- **Source-first untuk PA:** klaim BAB3/4 wajib jejak ke `Project/backend-wismaamalgorontalo/Modules/*` atau `Project/fe_wisma_amal_gorontalo/lib/*` atau DOI. Tanpa bukti → `[CODE EVIDENCE NEEDED]` / `[CITATION NEEDED]`.
+- **Source-first untuk PA:** klaim BAB3/4 wajib jejak ke `Project/backend/src/modules/*` atau `Project/frontend/lib/modules/*` atau DOI. Tanpa bukti → `[CODE EVIDENCE NEEDED]` / `[CITATION NEEDED]`.
 - **Sitasi verifikabel:** cek via Semantic Scholar/Crossref. Dilarang fabrikasi referensi.
-- Jika kerjakan 1 modul, baca file modulnya dulu (`Docs/modules/*` + sub-docs modul).
+- Jika kerjakan 1 modul, baca file modulnya dulu (`Docs/modules/*` + kontrak di `Docs/02_reference/`).
 
 ## 3. SETELAH Selesai (WAJIB sebelum "selesai")
 
@@ -72,8 +72,8 @@ Baca berurutan, jangan dilompat:
 | Naskah PA (BAB) | `PA/latex/chapters/bab*.tex` + `PA/docs/00_overview/STATE.md` |
 | Aturan tulis / template | `PA/docs/01_guides/PANDUAN_PENULISAN.md` / `PA/docs/02_reference/TEMPLATE_BASELINE.md` |
 | Jurnal / pustaka | `PA/latex/refs/references.bib` + `PA/docs/02_reference/TABEL_JURNAL.md` |
-| Kode backend | `Project/backend-wismaamalgorontalo/docs/modules/*.md` + `02_reference/*` jika schema/API berubah + `KNOWLEDGE_BASE.md` (living) |
-| Kode frontend | `Project/fe_wisma_amal_gorontalo/docs/modules/*.md` |
+| Kode backend | `Project/docs/00_overview/STATE.md` + `Docs/modules/*.md` + `Docs/02_reference/*` jika schema/API berubah |
+| Kode frontend | `Project/docs/00_overview/STATE.md` + `Docs/modules/*.md` |
 | Desain Sistem (Fitur, BPMN, DFD, ERD) | `PA/docs/System design/*` + `Docs/03_logs/DECISIONS.md` |
 | Keputusan penting | `Docs/03_logs/DECISIONS.md` (+ `PA/docs/03_logs/DECISIONS.md` jika soal naskah) |
 | **Setiap sesi (selalu)** | `Docs/03_logs/PROGRESS_LOG.md` + `Docs/00_overview/STATE.md` (+ PROGRESS_LOG scope yang dikerjakan) |
@@ -112,23 +112,25 @@ Baca berurutan, jangan dilompat:
 
 ## 6. Info Project
 
-- **Nama:** PA-Management-kost — Sistem Informasi Wisma Amal Gorontalo
-- **Deskripsi:** Modular monolith kost (pemilik/pengelola/penghuni), 4 domain + core
-- **Tech stack:** Laravel 11 + nwidart/modules, Flutter 3.8.1 BLoC + GetIt + AutoRoute, MySQL, Midtrans, Open-WA
+- **Nama:** PA-Management-kost — Sistem Informasi Manajemen Rumah Kost Multi-Gedung
+- **Deskripsi:** Modular Monolith manajemen rumah kost multi-gedung (Pemilik / Pengelola / Penghuni), 4 modul Core + 6 modul Opsional (termasuk AI / MCP Assistant)
+- **Tech stack:** NestJS + MikroORM + PostgreSQL 16 + Keycloak OIDC (AuthN), Flutter Web 3.41 (BLoC + GetIt + AutoRoute + Clean Architecture), Docker Compose, Midtrans, WhatsApp/Email Adapter
 - **Tipe stack:** `fullstack`
 - **Command:**
-  - `install (BE):` `composer install && npm install` di `Project/backend-wismaamalgorontalo`
-  - `dev (BE):` `composer run dev`
-  - `test (BE):` `php artisan test`
-  - `install (FE):` `flutter pub get` di `Project/fe_wisma_amal_gorontalo`
-  - `analyze (FE):` `flutter analyze`
-  - `generate (FE):` `dart run build_runner build --delete-conflicting-outputs`
+  - `infra (Docker):` `docker compose up -d` di `Project/infra`
+  - `install (BE):` `npm install` di `Project/backend`
+  - `dev (BE):` `npm run start:dev` di `Project/backend`
+  - `migrate (BE):` `npx mikro-orm migration:up` di `Project/backend`
+  - `test (BE):` `npm run test` di `Project/backend`
+  - `install (FE):` `flutter pub get` di `Project/frontend`
+  - `analyze (FE):` `flutter analyze` di `Project/frontend`
+  - `generate (FE):` `dart run build_runner build --delete-conflicting-outputs` di `Project/frontend`
   - `pdf proposal (PA):` `make proposal-v2` di `PA/latex`
   - `pdf review (PA):` `make review-pdf` di `PA/latex`
   - `docx review (PA):` `make docx` di `PA/latex`
   - `pdf buku (PA):` `make buku` di `PA/latex`
   - `render diagram HTML (PA):` `python3 PA/latex/scripts/figures_to_images.py --render`
-- **Area terlarang tanpa izin:** `modules_statuses.json`, Midtrans keys, `DECISIONS.md`, schema DB final
+- **Area terlarang tanpa izin:** `building_settings` schema, Midtrans & Keycloak secrets, `DECISIONS.md`, schema DB final
 - **Path boilerplate:** `/Users/allvvnt/alfianSpace/files/agent-docs-template-v3`
 
 ## 7. Mode Otonomi (Default: L1 Supervised)

@@ -16,15 +16,15 @@ Dokumentasi skripsi (PA) terpusat pada `PA/latex/` (Source of Truth naskah) sert
 
 | Layer | Teknologi | Catatan |
 |---|---|---|
-| Frontend Mobile (Penghuni) | Flutter 3.8.1, Dart 3.8.1, BLoC 9.1, GetIt 8.2, AutoRoute 11.1, Dio 5.9, flutter_secure_storage 10 | Clean Architecture (Presentation, Domain, Data) |
-| Frontend Web (Semua Peran) | Flutter Web (single codebase dengan Flutter Mobile) | Clean Architecture, Multi-Tenant Switcher, Chat AI MCP |
-| Backend | Laravel 11, PHP 8.2, nwidart/laravel-modules 12, Spatie Permission 6.23, Midtrans 2.6, Scramble 0.13 | Modular Monolith (3-Tier, Event-Driven, Module Gateway, MCP Server) |
-| Database | MySQL (MVCC, ACID), Eloquent ORM | Skema Multi-Tenant (`buildings`, `building_id` row-level scoping) |
-| Auth & Tenancy | Keycloak OIDC IAM + Laravel Sanctum + Spatie RBAC + TenantResolver | SSO terpusat, stateless JWKS verify, tenant-aware RBAC |
-| AI Integration | Model Context Protocol (MCP) JSON-RPC Server | Read-only tool execution (laporan, okupansi, maintenance) |
-| Payment | Midtrans Payment Gateway | Tagihan otomatis, verifikasi via callback, idempotency |
-| Notifikasi | Fonnte / Open-WA (Node.js) + in-app/Email/WhatsApp | Modul Notification |
-| Infra | Docker, nginx, Vite, Laravel Pail |  |
+| Frontend Web (Utama) | Flutter Web (SDK 3.41.x), Dart, BLoC, GetIt, AutoRoute, Dio | Clean Architecture per modul (`lib/modules/*`), Multi-Tenant Switcher, Chat AI MCP |
+| Frontend Mobile | Flutter (single codebase — *expansion readiness*) | Berbagi arsitektur Clean Architecture dengan target web-first |
+| Backend | NestJS (TypeScript), MikroORM, `@nestjs/event-emitter`, `@nestjs/schedule`, `@nestjs/swagger` | Modular Monolith (10 Modul Terenkapsulasi, Event-Driven, Module Gateway, MCP Server) |
+| Database | PostgreSQL 16 (MVCC, ACID, `NUMERIC`, `JSONB`, partial index) | Skema Multi-Tenant 22 tabel domain (`buildings`, `building_id` row-level scoping) |
+| Auth & Tenancy | Keycloak OIDC IAM (AuthN) + PostgreSQL Dynamic RBAC (AuthZ) + `TenantScopeGuard` | Stateless JWKS verify (`sub` → `users`), role/permission per gedung di `user_roles` |
+| AI Integration | Model Context Protocol (MCP) JSON-RPC 2.0 Server | Modul `O6` read-only via `QueryGateway` (laporan, okupansi, maintenance) |
+| Payment | Midtrans Payment Gateway (SNAP + Webhook) | Diisolasi lewat `MidtransAdapter` (Two-Phase Invoicing, idempotency) |
+| Notifikasi | WhatsApp Gateway + Email SMTP | Diisolasi lewat `WhatsAppAdapter` & `EmailAdapter` (Modul `notification`) |
+| Infra | Docker & Docker Compose (`Project/infra/`) | PostgreSQL, Keycloak, NestJS backend, Flutter Web |
 
 > Aturan spesifik per stack ada di `STACK.md`. Jangan duplikasi di sini.
 
@@ -162,26 +162,27 @@ flowchart TD
 
 | Service | Fungsi | Auth | Docs |
 |---|---|---|---|
-| Keycloak IAM | Single Sign-On (SSO), OpenID Connect Identity Provider, Social Identity Broker | OIDC / JWKS (RS256) | `PA/latex/chapters/bab2.tex` |
-| Midtrans | Payment gateway, Snap token, callback settlement | Server Key | `Project/backend/docs/02_reference/midtrans.md` |
-| Open-WA / Fonnte | Notifikasi WhatsApp otomatis (tagihan, jatuh tempo) | API Key | `Project/backend/docs/02_reference/notifikasi.md` |
-| Scramble | Auto API docs `/docs/api` | Sanctum | `Project/backend/docs/02_reference/api-reference.md` |
+| Keycloak IAM | Autentikasi terpusat (login, registrasi, verifikasi email, lupa password) | OIDC / JWKS (RS256) | `PA/latex/chapters/bab2.tex`, `Docs/03_logs/DECISIONS.md` |
+| Midtrans | Payment gateway, Snap token, callback settlement SHA-512 | Server Key (`MidtransAdapter`) | `Docs/02_reference/INTEGRASI_ANTAR_MODUL.md` |
+| WhatsApp Gateway / SMTP | Notifikasi otomatis & pengingat manual (tagihan, jatuh tempo, tiket) | API Key / SMTP (`NotificationChannelPort`) | `Docs/02_reference/INTEGRASI_ANTAR_MODUL.md` |
+| OpenAPI Swagger | Dokumentasi kontrak API otomatis `/api/docs` (`@nestjs/swagger`) | Bearer JWT | `Docs/02_reference/API_STYLE.md` |
 
 ## Environment Variables Penting
 
 | Variable | Fungsi | Wajib? |
 |---|---|---|
-| `APP_KEY`, `DB_*` | Laravel core + MySQL | Ya |
-| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | Payment | Ya (Finance) |
-| `SANCTUM_STATEFUL_DOMAINS` | Auth SPA | Ya |
-| `OPENWA_API_URL` | Notifikasi WA | Opsional |
+| `DATABASE_URL` (atau `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`) | Koneksi PostgreSQL 16 (MikroORM) | Ya |
+| `KEYCLOAK_ISSUER_URL`, `KEYCLOAK_JWKS_URI`, `KEYCLOAK_CLIENT_ID` | Verifikasi token JWT OIDC | Ya |
+| `KEYCLOAK_ADMIN_BASE_URL`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | Pembuatan akun staf oleh pemilik via backend | Ya |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION` | Integrasi pembayaran SNAP & webhook | Ya (jika Finance aktif) |
+| `WHATSAPP_API_URL`, `WHATSAPP_API_KEY`, `SMTP_*` | Pengiriman notifikasi eksternal | Opsional (jika Notification aktif) |
 
-> Cara setup env ada di `Docs/01_guides/GETTING_STARTED.md` dan `Project/backend/.env.example`.
+> Cara setup env ada di `Docs/01_guides/GETTING_STARTED.md` dan `Project/infra/.env.example`.
 
 ## Catatan Penting untuk AI / Dev Baru
 
 - **Jangan buat file docs baru tanpa L1.** Federasi sudah ada: tiap edit harus update `Docs/03_logs/PROGRESS_LOG.md` + `Docs/00_overview/STATE.md`.
-- **Source-first untuk PA:** klaim di `PA/latex/chapters/bab*.tex` wajib jejak ke `Project/backend/Modules/*`, `Project/fe/lib/*`, atau entri `PA/latex/refs/references.bib`. Tanpa bukti -> `[CODE EVIDENCE NEEDED]`.
-- **Status sebenarnya** ada di `Project/backend/modules_statuses.json` (Room, Resident, Finance, Maintenance, Inventory aktif).
-- **Istilah konsisten** lihat `Docs/01_guides/GLOSSARY.md` (Wisma Amal, Modulith, Penghuni vs Pengelola).
-- **Scrum 4 sprint** Maret-Juni 2025: Login → Kamar/Reservasi → Penghuni → Keuangan/Operasional. Lihat `Docs/01_guides/WORKFLOW.md`.
+- **Source-first untuk PA:** klaim di `PA/latex/chapters/bab*.tex` wajib jejak ke `Project/backend/src/modules/*`, `Project/frontend/lib/modules/*`, atau entri `PA/latex/refs/references.bib`. Tanpa bukti -> `[CODE EVIDENCE NEEDED]`.
+- **Saklar modul aktif** dikelola per gedung melalui tabel `building_settings` (`is_finance_active`, `is_maintenance_active`, `is_inventory_active`, `is_guest_active`, `is_notification_active`, `is_ai_active`) dan dievaluasi oleh `ModuleRegistry`.
+- **Istilah konsisten** lihat `Docs/01_guides/GLOSSARY.md` (Modulith, Pemilik vs Pengelola vs Penghuni).
+- **Scrum 4 sprint:** Sprint 0 (Fondasi) → Sprint 1 (Core & RBAC) → Sprint 2 (Finance & Midtrans) → Sprint 3 (Operasional & Notif) → Sprint 4 (AI/MCP & Pengujian). Lihat `Docs/01_guides/WORKFLOW.md`.

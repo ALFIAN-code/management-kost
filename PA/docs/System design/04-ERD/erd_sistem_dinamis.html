@@ -16,7 +16,7 @@
 </head>
 <body>
 <div class="bar">
-  <div><h1>ERD — Sistem Manajemen Hunian Dinamis (21 Tabel, 9 Modul)</h1>
+  <div><h1>ERD — Sistem Manajemen Hunian Dinamis (22 Tabel, 9 Modul)</h1>
   <p>Garis = FK fisik intra-modul · Tag oranye = soft-reference lintas modul (tanpa FK fisik)</p></div>
   <div>
     <button class="btn" onclick="exportSVG()">Download SVG</button>
@@ -32,16 +32,16 @@
 // ===== DATA — kolom: [nama, tipe, key]  key: PK | FK | UK | PFK | '>tabel' (soft-ref)
 const M = [
  { id:'M1', name:'User & Access Control', core:true, A:['users','roles','permissions'], B:['user_profiles','user_roles','role_permissions'],
-   T:{ users:[['id','uuid','PK'],['keycloak_sub','string','UK'],['name','string'],['email','string','UK'],['phone','string'],['assigned_building_id','uuid','>buildings'],['is_active','bool'],['last_login_at','timestamp']],
+   T:{ users:[['id','uuid','PK'],['keycloak_sub','string','UK'],['name','string'],['email','string','UK'],['phone','string'],['is_active','bool'],['last_login_at','timestamp']],
        user_profiles:[['id','uuid','PK'],['user_id','uuid','FK'],['nik_ktp','string'],['gender','string'],['address','text'],['emergency_contact_name','string'],['emergency_contact_phone','string'],['photo_url','string']],
        roles:[['id','uuid','PK'],['name','string','UK'],['display_name','string'],['description','string'],['is_system','bool']],
-       user_roles:[['user_id','uuid','PFK'],['role_id','uuid','PFK']],
+       user_roles:[['id','uuid','PK'],['user_id','uuid','FK'],['role_id','uuid','FK'],['building_id','uuid','>buildings']],
        permissions:[['id','uuid','PK'],['name','string','UK'],['module','string'],['description','string']],
        role_permissions:[['role_id','uuid','PFK'],['permission_id','uuid','PFK']] },
    R:[['users','user_profiles','user_id','1'],['users','user_roles','user_id','N'],['roles','user_roles','role_id','N'],['roles','role_permissions','role_id','N'],['permissions','role_permissions','permission_id','N']] },
  { id:'M2', name:'Property & Building', core:true, A:['buildings'], B:['building_settings'],
    T:{ buildings:[['id','uuid','PK'],['code','string','UK'],['name','string'],['address','text'],['total_rooms','int']],
-       building_settings:[['id','uuid','PK'],['building_id','uuid','FK'],['booking_policy','enum'],['min_rental_months','int'],['is_finance_active','bool'],['is_maintenance_active','bool'],['is_guest_active','bool'],['is_inventory_active','bool'],['curfew_time','time'],['fine_daily_rate','decimal'],['auto_invoice_lead_days','int']] },
+       building_settings:[['id','uuid','PK'],['building_id','uuid','FK'],['booking_policy','enum'],['min_rental_months','int'],['booking_fee_mode','enum'],['dp_amount','decimal'],['dp_expiry_hours','int'],['settlement_lead_days','int'],['cancellation_grace_days','int'],['cancellation_fee_type','enum'],['cancellation_fee_value','decimal'],['late_cancellation_policy','enum'],['is_finance_active','bool'],['is_maintenance_active','bool'],['is_guest_active','bool'],['is_inventory_active','bool'],['is_notification_active','bool'],['is_ai_active','bool'],['curfew_time','time'],['fine_daily_rate','decimal'],['auto_invoice_lead_days','int']] },
    R:[['buildings','building_settings','building_id','1']] },
  { id:'M3', name:'Room Management', core:true, A:['room_types'], B:['rooms','room_images'],
    T:{ room_types:[['id','uuid','PK'],['building_id','uuid','>buildings'],['name','string'],['facilities','json']],
@@ -52,11 +52,12 @@ const M = [
    T:{ occupancies:[['id','uuid','PK'],['building_id','uuid','>buildings'],['room_id','uuid','>rooms'],['primary_user_id','uuid','>users'],['start_date','date'],['end_date','date'],['status','enum'],['agreed_price','decimal']],
        occupancy_members:[['id','uuid','PK'],['occupancy_id','uuid','FK'],['user_id','uuid','>users'],['slot_number','int'],['check_in_at','timestamp'],['check_out_at','timestamp']] },
    R:[['occupancies','occupancy_members','occupancy_id','N']] },
- { id:'O1', name:'Finance & Billing', core:false, A:['invoices','fines'], B:['payments','expenses'],
-   T:{ invoices:[['id','uuid','PK'],['building_id','uuid','>buildings'],['occupancy_id','uuid','>occupancies'],['invoice_number','string','UK'],['amount','decimal'],['issued_date','date'],['due_date','date'],['status','enum']],
+ { id:'O1', name:'Finance & Billing', core:false, A:['invoices','fines','expenses'], B:['payments','refund_requests'],
+   T:{ invoices:[['id','uuid','PK'],['building_id','uuid','>buildings'],['occupancy_id','uuid','>occupancies'],['invoice_number','string','UK'],['type','enum'],['amount','decimal'],['issued_date','date'],['due_date','date'],['status','enum']],
        payments:[['id','uuid','PK'],['invoice_id','uuid','FK'],['payment_method','enum'],['amount','decimal'],['status','enum'],['transaction_time','timestamp'],['proof_url','string'],['gateway_reference_id','string']],
        fines:[['id','uuid','PK'],['building_id','uuid','>buildings'],['occupancy_id','uuid','>occupancies'],['reason','enum'],['amount','decimal'],['status','enum']],
-       expenses:[['id','uuid','PK'],['building_id','uuid','>buildings'],['category','enum'],['amount','decimal'],['expense_date','date'],['description','text'],['receipt_url','string'],['recorded_by_user_id','uuid','>users']] },
+       expenses:[['id','uuid','PK'],['building_id','uuid','>buildings'],['category','enum'],['amount','decimal'],['expense_date','date'],['description','text'],['receipt_url','string'],['recorded_by_user_id','uuid','>users']],
+       refund_requests:[['id','uuid','PK'],['building_id','uuid','>buildings'],['occupancy_id','uuid','>occupancies'],['requested_by_user_id','uuid','>users'],['reason','text'],['bank_name','string'],['account_number','string'],['account_holder','string'],['requested_amount','decimal'],['cancellation_fee_applied','decimal'],['approved_amount','decimal'],['status','enum'],['reviewed_by_user_id','uuid','>users'],['reviewed_at','timestamp'],['proof_url','string'],['completed_at','timestamp']] },
    R:[['invoices','payments','invoice_id','N']] },
  { id:'O2', name:'Maintenance', core:false, A:['damage_reports','maintenance_schedules'], B:['damage_report_logs'],
    T:{ damage_reports:[['id','uuid','PK'],['building_id','uuid','>buildings'],['room_id','uuid','>rooms'],['reporter_user_id','uuid','>users'],['title','string'],['description','text'],['photo_url','string'],['priority','enum'],['status','enum'],['cost_estimate','decimal']],

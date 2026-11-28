@@ -20,9 +20,9 @@ Sistem mendukung 3 mode kebijakan yang dapat disesuaikan per gedung:
 3. `SELF_SERVICE_INSTANT`: Pengguna memilih kamar dan langsung terkonfirmasi (jika kuota tersedia).
 
 ## 4. Hubungan dengan Modul Finance (*Payment Barrier Gate*)
-* **Jika Modul Finance AKTIF:** Alokasi masuk ke status penahanan `pending_payment`. Uang masuk (settlement) adalah syarat validator pembuka kunci ke status `confirmed`.
-* **Jika Modul Finance NONAKTIF:** Barrier pembayaran dilewati (*bypassed*), alokasi langsung menuju `confirmed` (atau `pending_approval` jika butuh verifikasi admin).
+* **Jika Modul Finance AKTIF:** Alokasi masuk ke status penahanan `pending_payment`. Uang masuk (settlement) adalah syarat validator pembuka kunci ke status `reserved` (terkonfirmasi, sebelum tanggal check-in) hingga `active` saat check-in.
+* **Jika Modul Finance NONAKTIF:** Barrier pembayaran dilewati (*bypassed*), alokasi langsung menuju `reserved` (atau `pending_approval` jika butuh verifikasi admin).
 
-## 5. Transisi Status Alokasi (*State Lifecycle*)
-$$\text{Pending (Approval/Payment)} \longrightarrow \text{Confirmed/Upcoming} \xrightarrow{\text{Check-in}} \text{Active} \xrightarrow{\text{Check-out}} \text{Completed}$$
-*(Status Pembatalan: $\rightarrow \text{Cancelled}$)*
+## 5. Transisi Status Alokasi (*State Lifecycle* — ADR-016)
+$$\text{pending\_approval} \longrightarrow \text{pending\_payment} \longrightarrow \text{reserved} \xrightarrow{\text{Check-in}} \text{active} \xrightarrow{\text{Check-out}} \text{completed}$$
+*(Cabang terminal: $\rightarrow \text{rejected}$ dari `pending_approval`, $\rightarrow \text{expired}$ jika DP lewat batas `dp_expiry_hours`, $\rightarrow \text{cancelled}$ jika dibatalkan sebelum `active`)*

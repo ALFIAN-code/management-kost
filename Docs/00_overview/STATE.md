@@ -3,14 +3,14 @@
 > Ringkasan 1 halaman untuk AI & manusia agar cepat paham konteks tanpa baca semua `docs/`. Update tiap sesi (bagian dari `AGENTS.md:3` checklist). Maks 400 kata.
 
 **Terakhir diupdate:** 2026-11-28
-**Fase:** Development — Sprint 0 (Fondasi): Bagian A repo & git selesai
-**Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 40% Project/kode.
+**Fase:** Development — Sprint 0 (Fondasi): Bagian A & B selesai, siap Bagian C (*scaffolding*)
+**Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 5% Project/kode baru (*from scratch*, Sprint 0 A & B selesai).
 
-## Pilar Arsitektur Terpadu (ADR-007, ADR-011)
+## Pilar Arsitektur Terpadu (ADR-007, ADR-011, ADR-015, ADR-016)
 
-1. **Generalisasi Domain Kost Multi-Gedung (ADR-011):** Menghapus dependensi studi kasus tunggal (Wisma Amal); sistem ditujukan untuk manajemen rumah kost multi-gedung secara umum.
-2. **Backend Modular Monolith NestJS (ADR-011):** 10 modul terenkapsulasi (4 Core + 6 Opsional termasuk `O6 · AI / MCP Assistant`), nol FK fisik lintas modul, event-driven mutasi, dan pembacaan via Module Gateway.
-3. **Skema Basis Data 21 Tabel Domain (ADR-014):** Skema basis data terpadu 21 tabel domain utama (24 entitas fisik) pada `erd_sistem_dinamis.html` / `erd_sistem_dinamis.png`, mencakup 9 modul (4 Core + 5 Opsional) dengan pemetaan 1-ke-1 terhadap 17 fitur sistem dan nol FK fisik lintas modul via soft-reference.
+1. **Generalisasi Domain Kost Multi-Gedung (ADR-011 & ADR-015):** Sistem ditujukan untuk manajemen rumah kost multi-gedung secara umum dengan model *single-owner multi-building*.
+2. **Backend Modular Monolith NestJS + MikroORM (ADR-011 & ADR-015):** 10 modul terenkapsulasi (`auth`, `building`, `room`, `lease`, `finance`, `maintenance`, `inventory`, `guest`, `notification`, `ai-assistant`), nol FK fisik lintas modul, event-driven mutasi, dan pembacaan via Module Gateway.
+3. **Skema Basis Data 22 Tabel Domain (ADR-014 & ADR-016):** Skema basis data terpadu **22 tabel domain utama** (25 entitas fisik) pada `erd_sistem_dinamis.html` / `erd_sistem_dinamis.png`, mencakup 9 modul pemilik data (4 Core + 5 Opsional termasuk `refund_requests`, kelengkapan kolom ADR-013, saklar 6 modul opsional, dan `user_roles` per gedung) + modul ke-10 `ai-assistant` stateless.
 4. **Platform Antarmuka Web-First (Flutter Web) (ADR-011):** Prioritas implementasi dan pengujian fungsional pada Flutter Web (desktop/tablet), kesiapan mobile sebagai *expansion readiness*.
 5. **Standarisasi Kontrak REST API & DTO:** Amplop JSON seragam `{status, message, data, meta, errors}`, validasi DTO `class-validator`, dan dokumentasi otomatis OpenAPI Swagger.
 6. **Identity & Access Management (Keycloak SSO OIDC):** Server Keycloak mandiri untuk email validation, forgot password, dan session handling; NestJS verifikasi stateless JWT via JWKS + tenant scoping `building_id`.
@@ -41,15 +41,13 @@
 
 1. 🟡 **Fase Naskah (LaTeX):** `PA/latex/` aktif — melengkapi `pages/` prelim & BAB 4–5 saat fase Buku PA (`make proposal-v2` / `make review-pdf` / `make docx` / `make buku`).
 2. ⚪ **Fase Desain Teknis:** Finalisasi spesifikasi kontrak endpoint REST API & skema event bus NestJS.
-3. 🟡 **Fase Implementasi:** Sprint 0 dimulai: A (repo/git) ✅, B (ADR-015 + revisi ERD + STACK) menunggu ACC, C (scaffolding) belum.
+3. 🟡 **Fase Implementasi:** Sprint 0: A (repo/git) ✅, B (ADR-015/016 + ERD 22 tabel + docs stack/API) ✅, C (*scaffolding* `Project/infra`, `Project/backend`, `Project/frontend`) ⚪ berikutnya.
 4. 🟡 **Operasionalisasi:** Menulis panduan deploy repeatable di `Docs/`, memperbaiki letak workflow CI ke root repo, dan mengisi kredensial Midtrans.
 
 
 ## Blocker / Keputusan Pending
 
-- ADR-015 (ORM MikroORM, satu pemilik, Keycloak authN-only, struktur repo, penamaan modul) menunggu ACC.
-- Alur refund + state machine status sewa masih didiskusikan.
-- Judul dipertahankan: **Refactoring Sistem Manajemen Rumah Kost dengan Arsitektur Modular Monolithic Berbasis Kerangka Kerja Scrum** (Studi Kasus: Wisma Amal Gorontalo).
+- Sinkronisasi naskah `PA/latex/chapters/bab3.tex` terkait revisi ERD 22 tabel, ADR-015, dan ADR-016 akan diajukan terpisah mengikuti protokol before/after saat masuk tahap pembaruan naskah.
 - Scope Multi-Tenant: Shared-DB with row-level scoping (`building_id`).
 - Scope AI MCP: Read-only query & insight reporting (fase 1).
 
@@ -57,5 +55,5 @@
 
 - `Docs/00_overview/ARCHITECTURE.md` → index federasi (hub)
 - `PA/docs/00_overview/ARCHITECTURE.md` → index skripsi
-- `Docs/03_logs/DECISIONS.md` → ADR terbaru (ADR-001 s/d ADR-006)
+- `Docs/03_logs/DECISIONS.md` → ADR terbaru (ADR-001 s/d ADR-016)
 - `Docs/03_logs/PROGRESS_LOG.md` → histori sesi global

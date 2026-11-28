@@ -1,113 +1,94 @@
 # API Style Guide — Federated
 
-> Kontrak style API Wisma Amal. Wajib dibaca sebelum tambah/consume endpoint. Backend Laravel, frontend Flutter.
+> Kontrak resmi REST API untuk backend NestJS dan frontend Flutter Web. Wajib diikuti di seluruh endpoint dan datasource.
 
-**Terakhir diupdate:** 2025-09-19
-**Tipe stack:** `fullstack` — Laravel 11 + Flutter
+**Terakhir diupdate:** 2026-11-28
+**Tipe stack:** `fullstack` — NestJS (TypeScript) + Flutter Web
 
-## Base URL & Versioning
+## Base URL & Dokumentasi
 
-| Env | Base URL | Contoh |
+| Env | Base URL | Dokumentasi Swagger |
 |---|---|---|
-| Dev | `http://localhost:8000/api` | `GET /api/rooms` |
-| Prod | `https://wisma-amal.example.com/api` |  |
+| Dev | `http://localhost:3000/api/v1` | `http://localhost:3000/api/docs` |
+| Prod | `https://<domain>/api/v1` | `/api/docs` |
 
-Version tidak di URL (monolith internal). Breaking → ADR.
+Prefix versi (`/api/v1`) konsisten untuk seluruh endpoint REST. Perubahan kontrak yang bersifat *breaking* wajib dicatat melalui ADR di `Docs/03_logs/DECISIONS.md`.
 
 ## Format Response Wrapper (Wajib)
 
-Semua response backend pakai `App\Traits\ApiResponse`:
+Seluruh respons HTTP dari backend dibungkus melalui global `ResponseEnvelopeInterceptor` dan `GlobalExceptionFilter`:
 
+### Respons Sukses
 ```json
 {
   "status": true,
   "message": "OK",
-  "data": { },
-  "meta": { "page": 1, "limit": 20, "total": 100 }
+  "data": {},
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 100,
+    "totalPages": 5
+  }
 }
 ```
-- `status: false` → `data` null, `message` user-friendly + `errors` jika validasi
-- Jangan return array di root — selalu bungkus `data`
-- Flutter `Datasource` wajib parse wrapper ini (`status`, `message`, `data`, `meta`, `errors`)
+- Untuk single resource atau aksi non-paginasi, properti `meta` boleh dihilangkan (`undefined`) atau `null`.
+- Dilarang mengembalikan array mentah di root JSON — selalu bungkus di dalam `data`.
+- Flutter `RemoteDataSource` wajib mem-parsing amplop seragam (`status`, `message`, `data`, `meta`, `errors`).
 
-## Context Multi-Tenant (Gedung)
-
-- Header: `X-Building-ID: <building_id>` (wajib untuk endpoint domain yang scoped per gedung)
-- Divalidasi oleh `TenantResolverMiddleware` untuk menyaring data secara aman.
-
-## Pagination
-
-Query: `?page=1&limit=20&sort=created_at:desc`
-Response `meta` wajib jika list.
-
-## Filter & Search
-
-- Filter: `?status=active&tipe=putri&from=2025-01-01`
-- Search: `?q=keyword`
-- Tanggal: `YYYY-MM-DD` (ISO)
-- Status kamar: `kosong | dipesan | terisi_harian | terisi_bulanan | terisi_tahunan`
-
-## Error Format
-
+### Respons Gagal / Error
 ```json
 {
   "status": false,
   "message": "Validasi gagal",
-  "errors": { "email": ["Email sudah dipakai"] }
+  "data": null,
+  "errors": {
+    "durationMonths": ["Durasi sewa minimal untuk gedung ini adalah 3 bulan"]
+  }
 }
 ```
 
-| Status | Arti | Aksi frontend |
+| Status HTTP | Arti | Penanganan Frontend |
 |---|---|---|
-| 400 | Bad request | Tampilkan `errors` |
-| 401 | Unauthorized | Redirect login, refresh token |
-| 403 | Forbidden (RBAC) | "Tidak punya akses" |
-| 404 | Not found |  |
-| 422 | Validasi Laravel | Sama 400 |
-| 500 | Server error | Generic + log |
+| `200` / `201` | Sukses / Resource berhasil dibuat | Render `data` |
+| `400` | Bad request / payload malformasi | Tampilkan pesan error |
+| `401` | Token JWT hilang, tidak valid, atau kedaluwarsa | Redirect ke alur login Keycloak / refresh token |
+| `403` | Forbidden (kurang permission RBAC atau akses lintas `building_id` / modul nonaktif) | Tampilkan pesan akses ditolak |
+| `404` | Resource tidak ditemukan (atau berada di gedung lain) | Tampilkan state kosong / not found |
+| `409` | Conflict (mis. kamar sudah terpesan pada rentang tanggal tersebut) | Tampilkan konflik jadwal |
+| `422` | Unprocessable Entity (validasi DTO `class-validator` atau aturan bisnis) | Tampilkan field errors dari `errors` |
+| `500` | Internal server error | Pesan generik ke user + log server |
 
-## Auth
+## Autentikasi & Konteks Multi-Tenant
 
-- Header: `Authorization: Bearer <sanctum_token>`
-- Login: `POST /api/auth/login` (Auth module)
-- Register: `POST /api/auth/register`
-- Me: `GET /api/auth/me`
+- **Auth Header:** `Authorization: Bearer <keycloak_access_token>`
+  - Token diterbitkan oleh Keycloak OIDC dan diverifikasi secara *stateless* oleh `JwtAuthGuard` menggunakan JWKS.
+  - Klaim `sub` dipetakan ke `users.keycloak_sub` (auto-provision pada login pertama).
+- **Tenant Header:** `X-Building-ID: <building_uuid>`
+  - Wajib pada endpoint domain yang terikat gedung.
+  - Divalidasi oleh `TenantScopeGuard` terhadap tabel `user_roles`:
+    - **Owner** (`building_id IS NULL` pada `user_roles`) boleh mengakses seluruh gedung.
+    - **Pengelola & Penghuni** hanya boleh mengakses `building_id` yang ditugaskan kepada mereka; permintaan ke gedung lain ditolak dengan `HTTP 403`.
+- **Module Toggle Guard:** Endpoint milik modul opsional (`O1`–`O6`) memeriksa `ModuleRegistry` terhadap `building_settings`; jika modul nonaktif pada gedung tersebut, server menolak permintaan dengan `HTTP 403` (`Modul tidak aktif untuk gedung ini`).
 
-Untuk proposal Firebase Auth (opsional) — override via `STACK.md`.
+## Paginasi, Filter, Search, & Tanggal
 
-## Naming Endpoint (per modul)
+- **Paginasi:** `?page=1&limit=20&sort=created_at:desc` (default `page=1`, `limit=20`, maks `limit=100`).
+- **Filter & Search:** `?status=reserved&room_type_id=<uuid>&q=kata_kunci`
+- **Format Tanggal & Waktu:**
+  - Tanggal kalender (`start_date`, `end_date`, `due_date`): `YYYY-MM-DD` (ISO-8601).
+  - Timestamp (`created_at`, `transaction_time`, dll.): ISO-8601 UTC (`YYYY-MM-DDTHH:mm:ss.sssZ`), disimpan sebagai `TIMESTAMPTZ`.
 
-- Plural noun: `/rooms`, `/rooms/{id}/schedules`, `/residents`, `/bills`, `/maintenances`
-- Per modul di `Modules/*/routes/api.php` — prefix otomatis dari `RouteServiceProvider`
-- Contoh aktuari:
-  - `GET /api/rooms?page=1&status=kosong` → daftar kamar real-time
-  - `POST /api/reservations` → body `{room_id, jenis_sewa, tanggal_mulai, tanggal_selesai}`
-  - `GET /api/bills?status=belum_lunas` → tagihan Penghuni
-  - `POST /api/maintenance` → laporan kerusakan (multipart, foto)
+## Konvensi Penamaan Endpoint
 
-## Contoh Request/Response
-
-### `GET /api/rooms?page=1&limit=20`
-Header: `Authorization: Bearer xxx`
-```json
-{
-  "success": true,
-  "data": [{ "id": 1, "nomor": "A01", "tipe": "putri", "status": "kosong", "harga_harian": 100000 }],
-  "meta": { "page": 1, "limit": 20, "total": 42 }
-}
-```
-
-### `POST /api/reservations` (bentrok → 422)
-```json
-{
-  "success": false,
-  "message": "Periode sewa bentrok dengan jadwal aktif",
-  "errors": { "tanggal_mulai": ["Bentrok dengan reservasi 2025-06-01 s/d 2025-06-30"] }
-}
-```
-
-## Catatan untuk AI Agent
-
-- Flutter: jangan hardcode base URL — ambil dari `env.dart` / `--dart-define`
-- Jika tambah endpoint baru, wajib ikut wrapper & pagination, lalu update `Project/backend/docs/02_reference/API_REFERENCE.md` dan `Docs/modules/*`
-- Cek `KNOWLEDGE_BASE.md:4.2` untuk trait `ApiResponse`
+Gunakan *plural kebab-case* dan pengelompokan sesuai 10 modul backend:
+- **Auth (`M1`):** `GET /api/v1/auth/me`, `PUT /api/v1/auth/profile`, `GET/POST /api/v1/roles`, `GET /api/v1/permissions`, `POST /api/v1/staff`
+- **Building (`M2`):** `GET/POST /api/v1/buildings`, `GET/PATCH /api/v1/buildings/:id/settings`
+- **Room (`M3`):** `GET/POST /api/v1/room-types`, `GET/POST /api/v1/rooms`, `POST /api/v1/rooms/:id/images`
+- **Lease (`M4`):** `GET/POST /api/v1/occupancies`, `POST /api/v1/occupancies/:id/approve`, `POST /api/v1/occupancies/:id/check-in`, `POST /api/v1/occupancies/:id/check-out`, `GET /api/v1/occupancy-dashboard`
+- **Finance (`O1`):** `GET /api/v1/invoices`, `POST /api/v1/invoices/:id/pay-midtrans`, `POST /api/v1/invoices/:id/pay-manual`, `POST /api/v1/webhooks/midtrans`, `GET/POST /api/v1/refund-requests`, `POST /api/v1/refund-requests/:id/complete`, `GET/POST /api/v1/fines`, `GET/POST /api/v1/expenses`
+- **Maintenance (`O2`):** `GET/POST /api/v1/damage-reports`, `PATCH /api/v1/damage-reports/:id/status`, `GET/POST /api/v1/maintenance-schedules`
+- **Inventory (`O3`):** `GET/POST /api/v1/inventories`, `GET/POST /api/v1/room-inventories`
+- **Guest (`O4`):** `GET/POST /api/v1/guests`, `POST /api/v1/guests/:id/check-out`
+- **Notification (`O5`):** `GET /api/v1/notification-logs`, `POST /api/v1/invoices/:id/remind`
+- **AI / MCP (`O6`):** Endpoint transport MCP JSON-RPC 2.0 (read-only) + proxy chat assistant bila diekspos ke dasbor web.

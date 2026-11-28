@@ -1,135 +1,102 @@
 # Stack Aktif — Federated Fullstack
 
-> File ini adalah **hasil merge** untuk stack federated PA-Management-kost. Tidak pakai 1 stack template mentah — merge manual dari `flutter.md` + backend `moodle/Laravel` + custom fullstack.
+> Stack resmi hasil ratifikasi **ADR-011**, **ADR-012**, **ADR-014**, **ADR-015**, dan **ADR-016**.
 
-**Stack:** `fullstack` — Backend Laravel Modular + Frontend Flutter
+**Stack:** `fullstack` — Backend NestJS Modular Monolith + Frontend Flutter Web
 **Tipe:** `fullstack`
-**Versi:** Laravel 11.31, PHP 8.2, Flutter 3.8.1, Dart 3.8.1
+**Versi:** Node.js 26.x (min 20+), NestJS 10/11 (TypeScript), MikroORM 6 (PostgreSQL 16), Flutter 3.41.x, Dart 3.11.x
 
-**Alasan pilih stack ini:** Sistem Wisma Amal butuh modular monolith — 4 domain (Room, Resident, Finance, Operational) dalam 1 deployment tapi tetap loosely-coupled. Laravel Modules memungkinkan feature toggle per properti (kost/hotel/villa) dan memudahkan pembagian kerja tim (4 mahasiswa PA). Flutter dipilih untuk frontend penghuni (mobile-first) dengan 1 codebase untuk iOS/Android/Web.
-
-**Stack tambahan:**
-- Backend: `laravel-modular` (nwidart/laravel-modules 12, Spatie 6.23)
-- Frontend: `flutter-bloc` (BLoC 9.1, GetIt 8.2, AutoRoute 11.1)
+**Alasan pilih stack ini:** Sistem manajemen kost multi-gedung membutuhkan batas modul yang ditegakkan di tingkat kompilasi dan DI (`@Module()` NestJS + `MikroOrmModule.forFeature`), dukungan tipe finansial presisi (`NUMERIC`) dan event payload (`JSONB`) di PostgreSQL, serta autentikasi OIDC terpusat lewat Keycloak. Flutter Web dipilih sebagai platform antarmuka utama web-first dengan kesiapan ekspansi mobile dalam satu codebase.
 
 ---
 
 ## Aturan Stack Terpilih
 
-### Backend — Laravel Modular Monolith
-
-**Sumber:** `Project/backend-wismaamalgorontalo/KNOWLEDGE_BASE.md` + `composer.json`
+### 1. Backend — NestJS Modular Monolith (`Project/backend/`)
 
 **Struktur Folder Wajib:**
-```
-backend-wismaamalgorontalo/
-├── app/Traits/ApiResponse.php      # apiSuccess/apiError konsisten
-├── Modules/
-│   ├── Auth/ (Http, Services, Repositories/Contracts, Models, Transformers, routes/api.php)
-│   ├── Room/
-│   ├── Resident/
-│   ├── Finance/ (Midtrans)
-│   ├── Rental/
-│   ├── Maintenance/
-│   ├── Inventory/ (Iventory typo ada)
-│   ├── Notification/
-│   └── Setting/
-├── config/modules.php
-├── modules_statuses.json           # toggle true/false per modul
-└── database/migrations/ (global User, Permission)
+```text
+Project/backend/
+├── src/
+│   ├── common/                  # Envelope interceptor, global exception filter, DTO, decorators
+│   ├── gateway/                 # Module Gateway: QueryGateway, EventBus, ModuleRegistry, TenantScopeGuard
+│   ├── adapters/
+│   │   ├── payment/             # PaymentGatewayPort + MidtransAdapter
+│   │   └── notification/        # NotificationChannelPort + WhatsAppAdapter + EmailAdapter
+│   └── modules/                 # 10 Modul Terenkapsulasi (BAB 3 & ADR-015)
+│       ├── auth/                # M1: User & Access Control (Dynamic RBAC)
+│       ├── building/            # M2: Property & Building + building_settings
+│       ├── room/                # M3: Room Management (room_types, rooms, room_images)
+│       ├── lease/               # M4: Occupancy & Schedule (occupancies, occupancy_members)
+│       ├── finance/             # O1: invoices, payments, fines, expenses, refund_requests
+│       ├── maintenance/         # O2: damage_reports, damage_report_logs, maintenance_schedules
+│       ├── inventory/           # O3: inventories, room_inventories
+│       ├── guest/               # O4: guests
+│       ├── notification/        # O5: notification_logs
+│       └── ai-assistant/        # O6: MCP Server JSON-RPC 2.0 (stateless read-only via QueryGateway)
+├── migrations/                  # MikroORM migrations (PostgreSQL)
+└── test/                        # Unit & e2e tests (Jest + Supertest)
 ```
 
-**Command Penting:**
-| Perlu | Command |
+**Anatomi & Aturan Modul:**
+1. Controller → Service → MikroORM Repository/EntityManager (hanya entity milik modul sendiri).
+2. Daftarkan entity per modul via `MikroOrmModule.forFeature([...])`. **Dilarang** mengimpor entity atau tabel modul lain secara langsung.
+3. Mutasi lintas modul dilakukan secara asinkron lewat `EventBus` (`@nestjs/event-emitter`); pembacaan lintas modul lewat `QueryGateway` (interface/port terdeklarasi).
+4. Anti-bentrok booking pada `lease` wajib menggunakan `LockMode.PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`) di dalam transaksi MikroORM.
+
+**Library Utama Backend:**
+| Library | Fungsi |
 |---|---|
-| Install | `composer install && npm install` |
-| Dev | `composer run dev` (serve + queue + pail + vite) |
-| Module baru | `php artisan module:make NamaFitur` |
-| Migrate modul | `php artisan module:migrate` |
-| Test | `php artisan test` (Pest) |
-| Pint format | `vendor/bin/pint` |
-| API Docs | `GET /docs/api` (Scramble) |
+| `@nestjs/core`, `@nestjs/common` | Framework backend modular |
+| `@mikro-orm/nestjs`, `@mikro-orm/postgresql` | ORM PostgreSQL, entity isolation per modul, migrations |
+| `@nestjs/event-emitter`, `@nestjs/schedule` | Event Bus internal & cron job (invoice H-7, pelunasan H-3, expiry DP) |
+| `class-validator`, `class-transformer` | Validasi DTO terstandar (HTTP 422) |
+| `@nestjs/swagger` | Dokumentasi OpenAPI interaktif (`/api/docs`) |
+| `jose` / `jwks-rsa` + `@nestjs/passport` | Verifikasi stateless JWT Keycloak via JWKS |
+| `midtrans-client` | Integrasi SNAP & webhook SHA-512 (diisolasi dalam `MidtransAdapter`) |
+| `@modelcontextprotocol/sdk` | Adapter server MCP JSON-RPC 2.0 read-only |
 
-**Anatomi Modul (Repository-Service):**
-1. Controller → Service → RepositoryInterface → EloquentRepository
-2. Service handle logika bisnis, koordinasi antar-modul via Service (jangan akses DB modul lain langsung). Contoh: `RentalService` → `FinanceService->createInvoice()`
-3. Bind interface di `Providers/*ServiceProvider.php`
+### 2. Frontend — Flutter Web Clean Architecture (`Project/frontend/`)
 
-**Library Wajib/Dilarang:**
-| Library | Status | Alasan |
-|---|---|---|
-| `nwidart/laravel-modules` | Wajib | Modular monolith |
-| `spatie/laravel-permission` | Wajib | RBAC |
-| `midtrans/midtrans-php` | Wajib | Payment |
-| `dedoc/scramble` | Rekomendasi | Auto API docs |
-
-**Catatan:** Selalu pakai `Modules\Auth\Models\User` bukan `App\Models\User`.
-
-### Frontend — Flutter BLoC Semi-Clean → Clean
-
-**Sumber:** `Project/fe_wisma_amal_gorontalo/CLEAN_ARCHITECTURE_GUIDELINE.md` + `README.md`
-
-**Struktur Wajib (sesuai guideline repo, namun README pakai semi-clean):**
-```
-lib/
-├── core/ (constant, dependency_injection, navigation, services, theme)
-├── data/ (datasource, model, repository - concrete)
-├── domain/ (entity)
-└── presentation/ (bloc, pages, widget)
-```
-**Target Clean (wajib untuk fitur baru):**
-```
-lib/
-├── core/
-├── domain/
-│   ├── entity/
-│   ├── repository/ (abstract)
-│   └── usecase/ (<fitur>/)
-├── data/
-│   ├── datasource/
-│   ├── model/ (toEntity)
-│   └── repository/ (impl)
-└── presentation/
-    └── bloc/ (depend on UseCase, bukan Repository)
+**Struktur Folder Wajib:**
+```text
+Project/frontend/lib/
+├── core/                        # Config/env, DI (GetIt), routing (AutoRoute), Dio + auth interceptor, theme/tokens, error/failure
+└── modules/
+    ├── shared/                  # Komponen UI bersama (presentation/widgets/)
+    └── <nama_modul>/            # auth, building, room, lease, finance, maintenance, inventory, guest, notification, ai_assistant
+        ├── data/                # datasource, model/DTO (toEntity), repository_impl
+        ├── domain/              # entity, abstract repository, usecase
+        └── presentation/        # bloc/cubit, pages, widgets
 ```
 
-**Dependency Rule:** `presentation → domain ← data`. Domain dilarang import Material/Dio. BLoC wajib depend ke UseCase, bukan RepoImpl.
+**Aturan Wajib Flutter:**
+- **Dependency Rule:** `presentation → domain ← data`. Domain dilarang mengimpor Flutter/Material/Dio. BLoC wajib bergantung pada UseCase, bukan `RepositoryImpl`.
+- Sebelum membuat widget baru, cek `lib/modules/shared/presentation/widgets/` terlebih dahulu (reuse via parameter/variant).
+- Jangan hardcode warna, ukuran font, atau base URL — gunakan design token dan `env.dart` / `--dart-define`.
+- 1 widget/function maksimal ~50 baris; `flutter analyze` wajib 0 issue sebelum commit.
 
-**DI via GetIt:** `datasource.dart` → `repository.dart` → `usecase.dart` → `bloc.dart` di `lib/core/dependency_injection/`
+**Library Utama Frontend:**
+`flutter_bloc`, `get_it`, `auto_route`, `dio`, `equatable`, `flutter_secure_storage` (atau web token storage aman untuk sesi OIDC PKCE).
 
-**Command:**
-| Perlu | Command |
-|---|---|
-| Install | `flutter pub get` |
-| Generate | `dart run build_runner build --delete-conflicting-outputs` |
-| Run | `flutter run` |
-| Analyze | `flutter analyze` (wajib sebelum commit) |
-| Test | `flutter test` |
+### 3. Infrastruktur & AuthN (`Project/infra/`)
 
-**Library:** `bloc 9.1`, `flutter_bloc 9.1`, `get_it 8.2`, `dio 5.9`, `auto_route 11.1`, `flutter_secure_storage 10`, `equatable`, `formz`
-
-**Aturan Tambahan Flutter (template):**
-- Widget reuse dari `lib/modules/shared/presentation/widgets/` cek dulu via `ls`
-- Jangan hardcode warna/font → pakai token `02_reference/UI_STYLE.md`
-- Clean Code: 1 widget ≤50 baris, logic di usecase bukan widget
+- **PostgreSQL 16** (shared DB dengan `building_id` row-level scoping, nol FK fisik lintas modul).
+- **Keycloak OIDC** hanya untuk autentikasi (login, registrasi penghuni, verifikasi email, lupa kata sandi); otorisasi RBAC dinamis sepenuhnya berada di PostgreSQL.
+- **Docker Compose** di `Project/infra/docker-compose.yml` mengorkestrasi `postgres`, `keycloak` (+ realm export), `backend`, dan `frontend`.
 
 ---
 
-## Kebutuhan Dokumen untuk Stack Ini
+## Command Penting
 
-> Tabel dipakai AI untuk selective copy saat init. Untuk federated fullstack, kebutuhan digabung.
-
-| Kategori | File | Wajib? | Alasan |
-|---|---|---|---|
-| 00_overview | ARCHITECTURE.md, STATE.md, STACK.md | Ya | hub federasi |
-| 01_guides | GETTING_STARTED, CONVENTIONS, GLOSSARY | Ya | onboarding federated |
-| 01_guides | WORKFLOW.md | Ya | Scrum 4 sprint (khusus PA) |
-| 02_reference | API_REFERENCE.md | Ya | backend endpoints |
-| 02_reference | API_STYLE.md | Ya | wrapper success/data/meta |
-| 02_reference | UI_STYLE.md | Opsional | tanya jika butuh design system frontend |
-| 02_reference | DATABASE_SCHEMA.md | Ya | ERD global + per-modul |
-| 02_reference | SECURITY_AND_DATA.md | Ya | RBAC, Midtrans, Sanctum |
-| 03_logs | PROGRESS_LOG, DECISIONS, CHANGELOG | Ya | history federated |
-| modules | modules/_template.md | Ya | template per modul high-level |
-
-**Catatan Federated:** `PA/docs` butuh `DATABASE_SCHEMA` (untuk ERD di BAB3), `Project/backend/docs` butuh `DATABASE_SCHEMA`, `Project/fe/docs` tidak butuh DB tapi butuh `API_STYLE`.
+| Scope | Perlu | Command |
+|---|---|---|
+| Infra | Jalankan DB & Keycloak | `cd Project/infra && docker compose up -d` |
+| Backend | Install & dev server | `cd Project/backend && npm install && npm run start:dev` |
+| Backend | Migration PostgreSQL | `npx mikro-orm migration:up` |
+| Backend | Lint & test | `npm run lint && npm run test` |
+| Backend | API Docs (Swagger) | `GET http://localhost:3000/api/docs` |
+| Frontend | Install & jalankan Web | `cd Project/frontend && flutter pub get && flutter run -d chrome` |
+| Frontend | Build codegen (jika pakai) | `dart run build_runner build --delete-conflicting-outputs` |
+| Frontend | Analyze & format | `dart format . && flutter analyze` |
+| Frontend | Test | `flutter test` |

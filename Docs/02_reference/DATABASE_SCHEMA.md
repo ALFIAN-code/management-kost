@@ -1,80 +1,37 @@
-# Skema Database — Wisma Amal Gorontalo (Hasil Audit Aktual)
+# Skema Database — Sistem Manajemen Kost Multi-Gedung (22 Tabel Domain)
 
-> Sumber kebenaran skema aktual per 2026-10-03 (diaudit dari seluruh `database/migrations/` + `Modules/*/database/migrations/` dan model Eloquent). Detail kolom lengkap per tabel ada di kamus data BAB 3 §3.6.
+> Sumber kebenaran visual dan relasi: [`PA/docs/System design/04-ERD/erd_sistem_dinamis.html`](../../PA/docs/System%20design/04-ERD/erd_sistem_dinamis.html).
+> Mengacu pada **ADR-012** (PostgreSQL), **ADR-014** (21 tabel awal), **ADR-015** (`user_roles` per gedung), dan **ADR-016** (`refund_requests` + kolom konfigurasi lengkap → **22 tabel domain**).
 
-**Terakhir diupdate:** 2026-10-03
-**Database:** MySQL 8.x (produksi) / SQLite (dev & testing — catatan: ada drift skema, lihat §5)
+**Terakhir diupdate:** 2026-11-28
+**RDBMS & ORM:** PostgreSQL 16 + MikroORM (`@mikro-orm/postgresql`)
 
-## 1. Inventaris Tabel Aktual per Modul (39 tabel)
+## 1. Aturan Arsitektur Basis Data
 
-| Modul | Tabel | Kolom kunci |
-|---|---|---|
-| Global/Auth | `users` | `id` PK, `name`, `email` UQ, `password`, `email_verified_at?` |
-| Global/Auth | `user_profiles` | `id` PK, `user_id` UQ FK→users cascade, KTP/phone/gender/alamat |
-| Global | `roles`, `permissions` | Spatie + kolom custom `description`, `target` |
-| Global | `model_has_roles`, `model_has_permissions`, `role_has_permissions` | Pivot Spatie (PK komposit) |
-| Global | `personal_access_tokens` | Sanctum (morph `tokenable_*`) |
-| Global | `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Infra Laravel |
-| Room | `rooms` | `id` PK, `number` UQ, `price` (string!), `status`, `facilities` json?, `price_daily`? |
-| Room | `room_images` | `id` PK, `room_id` FK→rooms cascade, `image_path`, `order`, `thumbnail_path?` |
-| Schedule | `room_schedules` | `id` PK, `room_id` (soft-ref, tanpa FK!), `type` (sewa/maintenance/kebersihan/blokir), `status`, `start_date`, `end_date`, snapshot tenant (`tenant_name/phone/id_number/photo`, `tenant_user_id` soft-ref), `agreed_price`, `payment_scheme`, `dp_amount?` |
-| Finance | `invoices` | `id` PK, `schedule_id`? soft-ref (tanpa FK), `invoice_number` UQ, `amount`, `due_date`, `status`, snapshot (`tenant_*`, `room_number`, `period_*`), `lease_id` legacy? |
-| Finance | `payments` | `id` PK, `invoice_id` FK→invoices cascade, `payment_method`, `status`, `snap_token?`, `payment_data` (text/array), `midtrans_fee` |
-| Finance | `expenses`, `fixed_expense_entries` | Beban fleksibel + beban rutin (`jenis/bulan/tahun` UQ) |
-| Finance | `fines`, `fine_invoice` | Denda (`tenant_user_id` FK→users cascade, `schedule_id` soft-ref) + pivot denda↔invoice |
-| Finance | `refund_requests` | `schedule_id` FK→room_schedules cascade, `payment_id` FK→payments cascade |
-| Finance | `finance_active_tenants` | Cache snapshot: `schedule_id` UQ (tanpa FK!), `tenant_*` |
-| Maintenance | `maintenance_requests` | `id` PK, `room_id`? FK→rooms nullOnDelete, `reporter_user_id`? soft-ref, `title`, `status` enum |
-| Maintenance | `maintenance_request_images`, `maintenance_request_updates`, `maintenance_update_images` | Foto + jejak penanganan (FK cascade berantai) |
-| Maintenance | `maintenance_schedules`, `maintenance_schedule_updates` | Jadwal pembersihan/perawatan + updatenya (beda dari `room_schedules`!) |
-| Guest | `guests` | `id` PK, `user_id`? soft-ref, `schedule_reference_id`? soft-ref, `name`, check-in/out, `charge_amount` |
-| Guest | `guest_bills` | `guest_id` FK→guests cascade, `bill_number` UQ, `amount`, `status` |
-| Guest | `guest_active_contexts` | Cache konteks tamu aktif (semua soft-ref) |
-| Inventory | `inventories` | `name`, `quantity`, `condition`, `purchase_price?` (tanpa FK ke rooms!) |
-| Notification | `notification_logs` | `type`, `target_phone`, `message_body`, `status`, `is_read` (tanpa FK ke users!) |
-| Setting | `app_settings` | `key` UQ, `value` text? |
-| Setting | `bank_accounts` | Rekening bank properti |
-| Setting | `feature_toggles` | Self-ref `parent_id` FK cascade?, `key` UQ |
-| Setting | `feature_toggle_logs` | `toggle_id` FK cascade, `user_id` soft-ref (tanpa `updated_at`!) |
+1. **Shared Database, Row-Level Scoping:** Seluruh modul berbagi satu basis data PostgreSQL. Setiap tabel domain operasional wajib memiliki kolom `building_id` (UUID terindeks) untuk isolasi data per gedung.
+2. **Zero Cross-Module Physical FK:** Relasi `FOREIGN KEY` fisik hanya diizinkan di dalam modul yang sama (*intra-modul*). Relasi lintas modul wajib berupa *soft-reference* (kolom UUID terindeks tanpa constraint FK fisik) agar modul opsional dapat dinyalakan/dimatikan tanpa konflik integritas.
+3. **Tipe Data Standar:**
+   - Primary key: `uuid`
+   - Nilai finansial: `NUMERIC(14,2)`
+   - Waktu: `TIMESTAMPTZ` (semua tabel memiliki `created_at` dan `updated_at`)
+   - Data semi-terstruktur: `JSONB` (mis. `room_types.facilities`)
 
-## 2. FK Fisik Lintas-Modul (disengaja, sedikit)
+## 2. Inventaris 22 Tabel Domain (9 Modul Pemilik Data + O6 Stateless)
 
-`user_profiles→users`, `payments→invoices`, `fine_invoice→fines/invoices`, `refund_requests→room_schedules/payments`, `maintenance_requests→rooms` (nullOnDelete), `maintenance_*updates→users`, `fines→users`, `guest_bills→guests`, `room_images→rooms`, `feature_toggle_logs→feature_toggles`. Selebihnya **soft-ref/snapshot tanpa FK fisik** (sesuai aturan event-driven/deptrac: `room_schedules.room_id`, `invoices.schedule_id`, `fines.schedule_id`, cache `finance_active_tenants`/`guest_active_contexts`).
+| Modul | Sifat | Tabel | Catatan Kunci |
+|---|---|---|---|
+| **M1 `auth`** | Core | `users`, `user_profiles`, `roles`, `permissions`, `user_roles`, `role_permissions` | `users.keycloak_sub` (UK); `user_roles` memiliki `id` PK, `building_id` (nullable `>buildings`), dan partial unique index PostgreSQL (`WHERE building_id IS NULL` dan `WHERE building_id IS NOT NULL`). |
+| **M2 `building`** | Core | `buildings`, `building_settings` | `buildings.code` (UK). `building_settings` menyimpan `booking_policy`, `min_rental_months`, `booking_fee_mode`, `dp_amount`, `dp_expiry_hours`, `settlement_lead_days`, `cancellation_grace_days`, `cancellation_fee_type`, `cancellation_fee_value`, `late_cancellation_policy`, 6 saklar modul (`is_finance_active`, `is_maintenance_active`, `is_guest_active`, `is_inventory_active`, `is_notification_active`, `is_ai_active`), `curfew_time`, `fine_daily_rate`, `auto_invoice_lead_days`. |
+| **M3 `room`** | Core | `room_types`, `rooms`, `room_images` | `rooms` menyimpan `room_number`, `floor`, `capacity`, `physical_status` (`available`/`under_maintenance`), `base_price`. Terpisah dari jadwal huni. |
+| **M4 `lease`** | Core | `occupancies`, `occupancy_members` | `occupancies.status` mengikuti state machine ADR-016 (`pending_approval`, `pending_payment`, `reserved`, `active`, `completed`, `rejected`, `expired`, `cancelled`). Mutasi anti-bentrok memakai `SELECT ... FOR UPDATE`. |
+| **O1 `finance`** | Opsional | `invoices`, `payments`, `fines`, `expenses`, `refund_requests` | `invoices.type` (`DP`/`SETTLEMENT`/`RECURRING`/`FINE`), status (`unpaid`/`paid`/`overdue`/`cancelled`/`refunded`). `refund_requests` menyimpan pengajuan pembatalan, rekening bank tujuan, potongan, persetujuan, dan `proof_url`. |
+| **O2 `maintenance`** | Opsional | `damage_reports`, `damage_report_logs`, `maintenance_schedules` | FK fisik hanya intra-modul (`damage_report_logs → damage_reports`). |
+| **O3 `inventory`** | Opsional | `inventories`, `room_inventories` | `inventories.item_code` (UK), `room_inventories.room_id` (`>rooms`). |
+| **O4 `guest`** | Opsional | `guests` | Buku tamu per gedung/hunian + `overnight_stay` & `stay_fee`. |
+| **O5 `notification`** | Opsional | `notification_logs` | Log pengiriman WhatsApp/Email otomatis & pengingat manual. |
+| **O6 `ai-assistant`** | Opsional | *(tidak menambah tabel)* | Beroperasi *stateless* & *read-only* lewat `QueryGateway` dengan filter `building_id`. |
 
-## 3. Temuan Audit Penting (2026-10-03)
+## 3. Aturan Migration untuk AI / Developer
 
-1. **`building_id` = 0 hasil di seluruh repo.** Multi-tenancy multi-gedung murni desain target (ERD konseptual + BAB 3), belum ada di kode.
-2. **Kolom hantu:** `rooms.is_highlighted` difilter repository tapi migration-nya no-op → risiko SQL error; `dashboard_preferences/config` no-op serupa.
-3. **Tipe menyimpang:** `rooms.price` & `price_daily` bertipe string (bukan decimal).
-4. **Legacy modul mati:** `lease_id` (invoices, guests) & `resident_id` (maintenance_requests) tersisa sebagai kolom plain pasca-hapus Rental/Resident.
-5. **Drift SQLite vs MySQL:** `rooms.status` ENUM diubah via raw `DB::statement` khusus MySQL (nilai `reserved` tidak ada di SQLite).
-
-## 4. ERD Visual
-
-- **Aktual (kode):** `PA/docs/System design/12_erd_multi_tenant_global/erd_full_database.mmd` / `.png` — 39 tabel + relasi FK fisik & soft-ref utama.
-- **Target (desain PA):** `PA/docs/System design/12_erd_multi_tenant_global/erd_multi_tenant_global.mmd` / `.png` — sentral `buildings` + `keycloak_id` + `mcp_tool_logs`.
-
-## 5. Delta Desain Target vs Kode Aktual
-
-| Desain target (BAB 3) | Status di kode (per 2026-10-03) |
-|---|---|
-| Tabel `buildings` + `building_id` di 13 tabel domain + `users.assigned_building_id` | ✅ Terimplementasi via `2026_10_03_000001/000002` (soft-ref + index, tanpa FK lintas-modul) |
-| `users.keycloak_id` + `auth_provider` | ✅ Terimplementasi via `2026_10_03_000003` (+ fillable `User`) |
-| Tabel `mcp_tool_logs` | ✅ Terimplementasi via `2026_10_03_000004` |
-| Drop FK `refund_requests.schedule_id`, `maintenance_requests.room_id` | ✅ Terimplementasi via `2026_10_03_000005` (pola defensif, no-op di SQLite) |
-| `inventories.room_id`, `notification_logs.user_id` | Belum ada FK (disengaja — soft-ref) |
-
-## 6. Migration History (lanjutan)
-
-| Tanggal | File | Deskripsi |
-|---|---|---|
-| 2026-10-03 | `database/migrations/2026_10_03_000001_create_buildings_table.php` | Tabel `buildings` (Core tenant) |
-| 2026-10-03 | `database/migrations/2026_10_03_000002_add_building_scope_columns.php` | `building_id` (13 tabel) + `users.assigned_building_id` |
-| 2026-10-03 | `database/migrations/2026_10_03_000003_add_sso_columns_to_users_table.php` | `keycloak_id` UQ + `auth_provider` |
-| 2026-10-03 | `database/migrations/2026_10_03_000004_create_mcp_tool_logs_table.php` | Tabel audit tool MCP AI |
-| 2026-10-03 | `database/migrations/2026_10_03_000005_drop_cross_module_fk_constraints.php` | Lepas 2 FK lintas-modul bisnis → soft-ref |
-
-## Untuk AI Agent
-
-- Sebelum buat migration, baca file ini + cek `php artisan migrate:status`; perubahan aditif dulu (tambah kolom/tabel), jangan destructive-first.
-- Sinkronkan perubahan ke kamus data BAB 3 §3.6 dalam sesi yang sama (AGENTS.md:3 checklist).
+- Migration ditulis dan dijalankan per modul / terpusat melalui MikroORM CLI (`npx mikro-orm migration:create` / `migration:up`).
+- Setiap perubahan skema final wajib disetujui user (L1) dan disinkronkan ke `erd_sistem_dinamis.html` + `DECISIONS.md`.
