@@ -25,6 +25,9 @@ describe('RoomService', () => {
       persist: jest.fn().mockReturnValue(persistChain),
       flush: jest.fn().mockResolvedValue(undefined),
       removeAndFlush: jest.fn().mockResolvedValue(undefined),
+      transactional: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb(em),
+      ),
     };
     const eventEmitter = {
       emit: jest.fn(),
@@ -172,5 +175,54 @@ describe('RoomService', () => {
     const summary = await service.findRoomForLease(buildingId, roomId);
     expect(summary?.roomTypeName).toBe('Deluxe AC');
     expect(summary?.capacity).toBe(2);
+  });
+
+  it('batchCreateRooms membuat banyak kamar dan menolak duplikat nomor kamar (422)', async () => {
+    const { service, em, eventEmitter } = createService();
+    em.findOne.mockResolvedValue({ id: roomTypeId, buildingId });
+    em.find.mockResolvedValueOnce([]);
+
+    const created = await service.batchCreateRooms(buildingId, {
+      roomTypeId,
+      prefix: 'B',
+      startNumber: 201,
+      count: 3,
+      floor: 2,
+      capacity: 1,
+      basePrice: '1200000.00',
+    });
+
+    expect(created).toHaveLength(3);
+    expect(created.map((r) => r.roomNumber)).toEqual(['B201', 'B202', 'B203']);
+    expect(eventEmitter.emit).toHaveBeenCalledWith(
+      DOMAIN_EVENTS.ROOM_COUNT_CHANGED,
+      { buildingId, totalRooms: 1 },
+    );
+
+    em.find.mockResolvedValueOnce([{ roomNumber: 'B202' }]);
+    await expect(
+      service.batchCreateRooms(buildingId, {
+        roomTypeId,
+        prefix: 'B',
+        startNumber: 201,
+        count: 3,
+        floor: 2,
+        capacity: 1,
+        basePrice: '1200000.00',
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+  });
+
+  it('uploadRoomImage menyimpan path lokal /uploads/rooms/ dan getPublicCatalogRoomById mengembalikan detail', async () => {
+    const { service, em } = createService();
+    em.findOne.mockResolvedValue({ id: roomId, buildingId, roomNumber: 'A101' });
+    em.find.mockResolvedValue([]);
+
+    const img = await service.uploadRoomImage(buildingId, roomId, 'foto1.jpg');
+    expect(img.imageUrl).toBe('/uploads/rooms/foto1.jpg');
+    expect(img.isPrimary).toBe(true);
+
+    const detail = await service.getPublicCatalogRoomById(buildingId, roomId);
+    expect(detail.roomNumber).toBe('A101');
   });
 });

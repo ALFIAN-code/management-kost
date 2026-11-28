@@ -279,7 +279,7 @@ class _StaffDashboardView extends StatelessWidget {
               ctaLabel: 'Kelola Gedung',
               onTap: () {
                 if (Router.maybeOf(context) != null) {
-                  context.router.replaceAll([const BuildingsRoute()]);
+                  context.router.navigate(const BuildingsRoute());
                 }
               },
             ),
@@ -527,7 +527,7 @@ class _StaffDashboardView extends StatelessWidget {
                       onPressed: () {
                         Navigator.of(ctx).pop();
                         if (Router.maybeOf(context) != null) {
-                          context.router.replaceAll([const OccupanciesRoute()]);
+                          context.router.navigate(const OccupanciesRoute());
                         }
                       },
                     ),
@@ -539,7 +539,7 @@ class _StaffDashboardView extends StatelessWidget {
                     onPressed: () {
                       Navigator.of(ctx).pop();
                       if (Router.maybeOf(context) != null) {
-                        context.router.replaceAll([const RoomsRoute()]);
+                        context.router.navigate(const RoomsRoute());
                       }
                     },
                   ),
@@ -839,13 +839,11 @@ class _ResidentSummaryView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      label: 'Lihat Katalog & Pesan Kamar',
+                      label: 'Lihat Katalog & Pilih Kamar',
                       icon: Icons.bedroom_parent_outlined,
                       onPressed: () {
                         if (Router.maybeOf(context) != null) {
-                          context.router.replaceAll([
-                            const CatalogBookingRoute(),
-                          ]);
+                          context.router.navigate(const RoomsRoute());
                         }
                       },
                     ),
@@ -862,7 +860,7 @@ class _ResidentSummaryView extends StatelessWidget {
                 ctaLabel: 'Buka Katalog',
                 onTap: () {
                   if (Router.maybeOf(context) != null) {
-                    context.router.replaceAll([const CatalogBookingRoute()]);
+                    context.router.navigate(const RoomsRoute());
                   }
                 },
               ),

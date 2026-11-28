@@ -60,7 +60,7 @@ class _OidcCallbackPageState extends State<OidcCallbackPage> {
             child: BlocConsumer<AuthBloc, AuthState>(
               listener: (context, state) {
                 if (state.status == AuthStatus.authenticated) {
-                  context.router.replaceAll([const DashboardHomeRoute()]);
+                  context.router.replaceAll([const AppLayoutRoute()]);
                 }
               },
               builder: (context, state) {

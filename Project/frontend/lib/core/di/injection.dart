@@ -15,6 +15,7 @@ import '../../modules/auth/domain/usecases/handle_oidc_callback_usecase.dart';
 import '../../modules/auth/domain/usecases/logout_usecase.dart';
 import '../../modules/auth/domain/usecases/start_oidc_login_usecase.dart';
 import '../../modules/auth/domain/usecases/update_profile_usecase.dart';
+import '../../modules/auth/domain/usecases/update_role_permissions_usecase.dart';
 import '../../modules/auth/presentation/bloc/auth_bloc.dart';
 import '../../modules/auth/presentation/cubit/profile_cubit.dart';
 import '../../modules/auth/presentation/cubit/rbac_cubit.dart';
@@ -47,8 +48,10 @@ import '../../modules/room/domain/usecases/create_room_usecase.dart';
 import '../../modules/room/domain/usecases/get_room_catalog_usecase.dart';
 import '../../modules/room/domain/usecases/get_room_types_usecase.dart';
 import '../../modules/room/domain/usecases/get_rooms_usecase.dart';
+import '../../modules/room/domain/usecases/room_management_usecases.dart';
 import '../../modules/room/domain/usecases/update_room_status_usecase.dart';
 import '../../modules/room/presentation/cubit/room_cubit.dart';
+import '../../modules/room/presentation/cubit/room_detail_cubit.dart';
 import '../auth/oidc_service.dart';
 import '../network/dio_client.dart';
 import '../network/token_storage.dart';
@@ -99,6 +102,9 @@ void _registerAuth() {
   sl.registerLazySingleton(() => DeleteCustomRoleUseCase(sl<RbacRepository>()));
   sl.registerLazySingleton(() => AssignUserRoleUseCase(sl<RbacRepository>()));
   sl.registerLazySingleton(() => CreateStaffUseCase(sl<RbacRepository>()));
+  sl.registerLazySingleton(
+    () => UpdateRolePermissionsUseCase(sl<RbacRepository>()),
+  );
 
   sl.registerFactory(
     () => AuthBloc(
@@ -116,6 +122,7 @@ void _registerAuth() {
       deleteRole: sl<DeleteCustomRoleUseCase>(),
       assignRole: sl<AssignUserRoleUseCase>(),
       createStaff: sl<CreateStaffUseCase>(),
+      updateRolePermissions: sl<UpdateRolePermissionsUseCase>(),
     ),
   );
 }
@@ -167,6 +174,14 @@ void _registerRoom() {
   sl.registerLazySingleton(() => CreateRoomUseCase(sl<RoomRepository>()));
   sl.registerLazySingleton(() => UpdateRoomStatusUseCase(sl<RoomRepository>()));
   sl.registerLazySingleton(() => GetRoomCatalogUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => GetRoomDetailUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => UpdateRoomUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => DeleteRoomUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => BatchCreateRoomsUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => UpdateRoomTypeUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => DeleteRoomTypeUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => UploadRoomImageUseCase(sl<RoomRepository>()));
+  sl.registerLazySingleton(() => DeleteRoomImageUseCase(sl<RoomRepository>()));
 
   sl.registerFactory(
     () => RoomCubit(
@@ -175,6 +190,24 @@ void _registerRoom() {
       getRooms: sl<GetRoomsUseCase>(),
       createRoom: sl<CreateRoomUseCase>(),
       updateRoomStatus: sl<UpdateRoomStatusUseCase>(),
+      updateRoomType: sl<UpdateRoomTypeUseCase>(),
+      deleteRoomType: sl<DeleteRoomTypeUseCase>(),
+      batchCreateRooms: sl<BatchCreateRoomsUseCase>(),
+      deleteRoom: sl<DeleteRoomUseCase>(),
+      getBuildingCatalog: sl<GetBuildingCatalogUseCase>(),
+      getRoomCatalog: sl<GetRoomCatalogUseCase>(),
+    ),
+  );
+  sl.registerFactory(
+    () => RoomDetailCubit(
+      getRoomDetail: sl<GetRoomDetailUseCase>(),
+      updateRoomStatus: sl<UpdateRoomStatusUseCase>(),
+      uploadRoomImage: sl<UploadRoomImageUseCase>(),
+      deleteRoomImage: sl<DeleteRoomImageUseCase>(),
+      deleteRoom: sl<DeleteRoomUseCase>(),
+      createOccupancy: sl<CreateOccupancyUseCase>(),
+      getBuildingCatalog: sl<GetBuildingCatalogUseCase>(),
+      getRbacOverview: sl<GetRbacOverviewUseCase>(),
     ),
   );
 }
@@ -207,6 +240,10 @@ void _registerLease() {
     () => OccupancyCubit(
       getOccupancies: sl<GetOccupanciesUseCase>(),
       transitionOccupancy: sl<TransitionOccupancyUseCase>(),
+      getMyOccupancies: sl<GetMyOccupanciesUseCase>(),
+      createOccupancy: sl<CreateOccupancyUseCase>(),
+      getRooms: sl<GetRoomsUseCase>(),
+      getRbacOverview: sl<GetRbacOverviewUseCase>(),
     ),
   );
   sl.registerFactory(

@@ -4,6 +4,29 @@
 
 ---
 
+## [2026-11-28 22:10] Penyatuan Modul Kamar & Kontrak Berbasis Izin, Nested Sidebar Statis, & Upload Foto Lokal
+**Status:** Selesai
+**Dikerjakan:**
+- **Nested Persistent Shell (`Project/frontend/`):** Membuat `AppLayoutPage` (`AppLayoutRoute`) dan `KostShellScope` di `app_shell_scaffold.dart` + nested `AutoRouter()` di `app_router.dart` agar sidebar (`256↔76px`) dan topbar global tetap diam saat pindah halaman. Menghapus menu/halaman terpisah `CatalogBookingPage` (`/catalog`).
+- **Modul Kamar Terpadu (`/rooms`, `/rooms/:id`, `/rooms/add`, `/rooms/:id/edit`):**
+  - Backend: menambah `GET /rooms/catalog/:id`, `POST /rooms/batch` (`BatchCreateRoomsDto`), dan `POST /rooms/:id/images/upload` (`FileInterceptor` JPG/PNG/WEBP <=5MB ke `uploads/rooms/` + static serve `/uploads/`) dengan `// TODO(storage)` migrasi MinIO/S3; serta memperkaya `listOccupancies`/`listMyOccupancies` dengan `roomNumber`, `roomTypeName`, `residentName`, `residentEmail`.
+  - Frontend: menyatukan `RoomsPage` (mode Staf dgn tab `Daftar Kamar | Tipe Kamar`, `+ Tipe Kamar`, `Batch Generator`, & `+ Tambah Kamar` vs mode Katalog Penghuni tanpa tombol tulis), `RoomDetailPage` (galeri foto, fasilitas, deskripsi, pengajuan sewa & alokasi manual), serta `RoomFormPage`/`RoomEditPage` dengan upload/hapus foto lokal (`pick_image_file_*` + `asset_url.dart`).
+- **Kontrak Sewa, Gedung, & RBAC:** Menyatukan `OccupanciesPage` berbasis izin + dialog `+ Alokasi Manual`, menambah aksi `Edit Gedung` di `BuildingsPage`, dan toggle centang + `Simpan Izin` di `RbacPage` untuk custom role.
+- **Verifikasi:** Backend `npm run build && npm run lint && npm test` lulus (**11 suite / 52 test**). Frontend `dart format . && flutter analyze && flutter test` lulus (**0 issue, 27/27 unit & widget test**) dan `flutter build web --release` sukses; daemon lokal `:3001` & `:8081` dijalankan ulang.
+**File yang diubah:**
+- `Project/backend/src/{main.ts,types/multer.d.ts,modules/room/**,modules/lease/**}`
+- `Project/frontend/{lib/**,test/**}`
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/ARCHITECTURE.md`, `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Uji coba visual manual oleh pengguna di browser pada `http://localhost:8081`.
+- Lanjut ke Sprint 2 (`finance` + Midtrans) & migrasi `TODO(storage)` ke Object Storage (MinIO/S3).
+**Catatan/masalah:**
+- Foto kamar sementara tersimpan lokal di `Project/backend/uploads/` (sudah masuk `.gitignore`, `TODO(storage)` tercatat di kode & `Project/docs/00_overview/ARCHITECTURE.md`).
+
+---
+
 ## [2026-11-28 21:30] Adaptasi Desain & Interaksi KostFlow pada Flutter Web dan Tema Login Keycloak 26
 **Status:** Selesai
 **Dikerjakan:**

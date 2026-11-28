@@ -45,6 +45,7 @@ class RoomEntity extends Equatable {
     required this.basePrice,
     required this.roomTypeName,
     this.roomTypeId,
+    this.facilities = const [],
     this.description,
     this.images = const [],
   });
@@ -58,8 +59,14 @@ class RoomEntity extends Equatable {
   final String basePrice;
   final String roomTypeName;
   final String? roomTypeId;
+  final List<String> facilities;
   final String? description;
   final List<RoomImageEntity> images;
+
+  RoomImageEntity? get primaryImage {
+    if (images.isEmpty) return null;
+    return images.firstWhere((e) => e.isPrimary, orElse: () => images.first);
+  }
 
   @override
   List<Object?> get props => [
@@ -72,6 +79,7 @@ class RoomEntity extends Equatable {
     basePrice,
     roomTypeName,
     roomTypeId,
+    facilities,
     description,
     images,
   ];

@@ -32,6 +32,12 @@ class RoomModel {
     final typeId = rawType is Map<String, dynamic>
         ? rawType['id']?.toString()
         : json['roomTypeId']?.toString();
+    final rawFacilities = rawType is Map<String, dynamic>
+        ? rawType['facilities']
+        : json['facilities'];
+    final facilities = rawFacilities is List
+        ? rawFacilities.map((e) => e.toString()).toList()
+        : const <String>[];
 
     final rawImages = json['images'];
     return RoomEntity(
@@ -44,6 +50,7 @@ class RoomModel {
       basePrice: json['basePrice']?.toString() ?? '0.00',
       roomTypeName: typeName,
       roomTypeId: typeId,
+      facilities: facilities,
       description: json['description']?.toString(),
       images: rawImages is List
           ? rawImages

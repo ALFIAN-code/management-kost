@@ -13,6 +13,84 @@ import '../../../building/presentation/cubit/building_context_cubit.dart';
 import 'app_button.dart';
 import 'kost_logo.dart';
 
+class KostShellScope extends InheritedWidget {
+  const KostShellScope({super.key, required super.child});
+
+  static bool isInsideLayout(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<KostShellScope>() != null;
+  }
+
+  @override
+  bool updateShouldNotify(KostShellScope oldWidget) => false;
+}
+
+String resolveKostSidebarRouteName(String topRouteName) {
+  if (topRouteName == RoomDetailRoute.name ||
+      topRouteName == RoomFormRoute.name ||
+      topRouteName == RoomEditRoute.name) {
+    return RoomsRoute.name;
+  }
+  return topRouteName;
+}
+
+List<KostNavCategory> buildKostNavCategories(AuthUser user) {
+  final mainItems = <KostNavItem>[
+    KostNavItem(
+      routeName: DashboardHomeRoute.name,
+      route: const DashboardHomeRoute(),
+      icon: Icons.grid_view_rounded,
+      label: 'Pantau Hunian',
+    ),
+    KostNavItem(
+      routeName: RoomsRoute.name,
+      route: const RoomsRoute(),
+      icon: Icons.meeting_room_outlined,
+      label: 'Kamar',
+    ),
+    KostNavItem(
+      routeName: OccupanciesRoute.name,
+      route: const OccupanciesRoute(),
+      icon: Icons.assignment_turned_in_outlined,
+      label: 'Kontrak Sewa',
+    ),
+  ];
+
+  final settingsItems = <KostNavItem>[
+    if (user.isOwner || user.hasPermission('building:read'))
+      KostNavItem(
+        routeName: BuildingsRoute.name,
+        route: const BuildingsRoute(),
+        icon: Icons.apartment_rounded,
+        label: 'Gedung & Kebijakan',
+      ),
+    if (user.isOwner ||
+        user.hasPermission('rbac:read') ||
+        user.hasPermission('staff:manage'))
+      KostNavItem(
+        routeName: RbacRoute.name,
+        route: const RbacRoute(),
+        icon: Icons.verified_user_outlined,
+        label: 'Peran & Staf',
+      ),
+  ];
+
+  final accountItems = <KostNavItem>[
+    KostNavItem(
+      routeName: ProfileRoute.name,
+      route: const ProfileRoute(),
+      icon: Icons.person_outline_rounded,
+      label: 'Profil Saya',
+    ),
+  ];
+
+  return [
+    KostNavCategory(label: 'UTAMA', items: mainItems),
+    if (settingsItems.isNotEmpty)
+      KostNavCategory(label: 'PENGATURAN', items: settingsItems),
+    KostNavCategory(label: 'AKUN', items: accountItems),
+  ];
+}
+
 class AppShellScaffold extends StatelessWidget {
   const AppShellScaffold({
     super.key,
@@ -31,6 +109,34 @@ class AppShellScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final insideLayout = KostShellScope.isInsideLayout(context);
+    final isWide = MediaQuery.sizeOf(context).width >= 960;
+
+    if (insideLayout) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PageHeaderSection(
+            title: title,
+            isWide: isWide,
+            headerFilters: headerFilters,
+            headerActions: headerActions,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                isWide ? 32 : 20,
+                8,
+                isWide ? 32 : 20,
+                40,
+              ),
+              child: body,
+            ),
+          ),
+        ],
+      );
+    }
+
     final authState = context.watch<AuthBloc>().state;
     final user = authState.user;
     if (user == null) {
@@ -47,8 +153,7 @@ class AppShellScaffold extends StatelessWidget {
 
     final p = context.kost;
     final prefs = UiPreferences.instance;
-    final isWide = MediaQuery.sizeOf(context).width >= 960;
-    final categories = _buildNavCategories(user);
+    final categories = buildKostNavCategories(user);
 
     return ListenableBuilder(
       listenable: prefs,
@@ -95,7 +200,7 @@ class AppShellScaffold extends StatelessWidget {
               ? null
               : Drawer(
                   backgroundColor: p.surface,
-                  child: _SidebarPanel(
+                  child: KostSidebarPanel(
                     categories: categories,
                     activeRouteName: activeRouteName,
                     expanded: true,
@@ -118,7 +223,7 @@ class AppShellScaffold extends StatelessWidget {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final showLabels = constraints.maxWidth >= 190;
-                      return _SidebarPanel(
+                      return KostSidebarPanel(
                         categories: categories,
                         activeRouteName: activeRouteName,
                         expanded: showLabels,
@@ -132,7 +237,7 @@ class AppShellScaffold extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _EditorialHeader(
+                    _StandaloneEditorialHeader(
                       title: title,
                       user: user,
                       isWide: isWide,
@@ -159,76 +264,65 @@ class AppShellScaffold extends StatelessWidget {
       },
     );
   }
+}
 
-  List<_NavCategory> _buildNavCategories(AuthUser user) {
-    final mainItems = <_NavItem>[
-      _NavItem(
-        routeName: DashboardHomeRoute.name,
-        route: const DashboardHomeRoute(),
-        icon: Icons.grid_view_rounded,
-        label: 'Pantau Hunian',
+class _PageHeaderSection extends StatelessWidget {
+  const _PageHeaderSection({
+    required this.title,
+    required this.isWide,
+    this.headerFilters,
+    this.headerActions,
+  });
+
+  final String title;
+  final bool isWide;
+  final Widget? headerFilters;
+  final Widget? headerActions;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.kost;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        isWide ? 32 : 20,
+        isWide ? 10 : 8,
+        isWide ? 32 : 20,
+        12,
       ),
-      if (user.isOwner || user.hasPermission('room:read'))
-        _NavItem(
-          routeName: RoomsRoute.name,
-          route: const RoomsRoute(),
-          icon: Icons.meeting_room_outlined,
-          label: 'Kamar & Tipe',
-        ),
-      if (user.isOwner || user.hasPermission('occupancy:read'))
-        _NavItem(
-          routeName: OccupanciesRoute.name,
-          route: const OccupanciesRoute(),
-          icon: Icons.assignment_turned_in_outlined,
-          label: 'Kontrak Sewa',
-        ),
-      _NavItem(
-        routeName: CatalogBookingRoute.name,
-        route: const CatalogBookingRoute(),
-        icon: Icons.search_rounded,
-        label: 'Katalog & Pesan Kamar',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: isWide ? 25 : 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  height: 1.15,
+                  color: p.textPrimary,
+                ),
+              ),
+              ?headerActions,
+            ],
+          ),
+          if (headerFilters != null) ...[
+            const SizedBox(height: 14),
+            headerFilters!,
+          ],
+        ],
       ),
-    ];
-
-    final settingsItems = <_NavItem>[
-      if (user.isOwner || user.hasPermission('building:read'))
-        _NavItem(
-          routeName: BuildingsRoute.name,
-          route: const BuildingsRoute(),
-          icon: Icons.apartment_rounded,
-          label: 'Gedung & Kebijakan',
-        ),
-      if (user.isOwner ||
-          user.hasPermission('rbac:read') ||
-          user.hasPermission('staff:manage'))
-        _NavItem(
-          routeName: RbacRoute.name,
-          route: const RbacRoute(),
-          icon: Icons.verified_user_outlined,
-          label: 'Peran & Staf',
-        ),
-    ];
-
-    final accountItems = <_NavItem>[
-      _NavItem(
-        routeName: ProfileRoute.name,
-        route: const ProfileRoute(),
-        icon: Icons.person_outline_rounded,
-        label: 'Profil Saya',
-      ),
-    ];
-
-    return [
-      _NavCategory(label: 'UTAMA', items: mainItems),
-      if (settingsItems.isNotEmpty)
-        _NavCategory(label: 'PENGATURAN', items: settingsItems),
-      _NavCategory(label: 'AKUN', items: accountItems),
-    ];
+    );
   }
 }
 
-class _EditorialHeader extends StatelessWidget {
-  const _EditorialHeader({
+class _StandaloneEditorialHeader extends StatelessWidget {
+  const _StandaloneEditorialHeader({
     required this.title,
     required this.user,
     required this.isWide,
@@ -326,7 +420,7 @@ class _EditorialHeader extends StatelessWidget {
                 children: [
                   ?headerActions,
                   if (bState.buildings.isNotEmpty)
-                    _BuildingSwitcherPill(
+                    KostBuildingSwitcherPill(
                       buildings: bState.buildings,
                       active: active,
                     ),
@@ -393,8 +487,12 @@ class _EditorialHeader extends StatelessWidget {
   }
 }
 
-class _BuildingSwitcherPill extends StatelessWidget {
-  const _BuildingSwitcherPill({required this.buildings, this.active});
+class KostBuildingSwitcherPill extends StatelessWidget {
+  const KostBuildingSwitcherPill({
+    super.key,
+    required this.buildings,
+    this.active,
+  });
 
   final List<BuildingEntity> buildings;
   final BuildingEntity? active;
@@ -460,22 +558,25 @@ class _BuildingSwitcherPill extends StatelessWidget {
   }
 }
 
-class _SidebarPanel extends StatelessWidget {
-  const _SidebarPanel({
+class KostSidebarPanel extends StatelessWidget {
+  const KostSidebarPanel({
+    super.key,
     required this.categories,
     required this.activeRouteName,
     required this.expanded,
     required this.showCollapseToggle,
     required this.onToggleExpand,
     this.closeDrawerOnTap = false,
+    this.onNavigate,
   });
 
-  final List<_NavCategory> categories;
+  final List<KostNavCategory> categories;
   final String activeRouteName;
   final bool expanded;
   final bool showCollapseToggle;
   final VoidCallback onToggleExpand;
   final bool closeDrawerOnTap;
+  final ValueChanged<KostNavItem>? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -502,7 +603,18 @@ class _SidebarPanel extends StatelessWidget {
                   onTap: () {
                     if (closeDrawerOnTap) Navigator.of(context).pop();
                     if (Router.maybeOf(context) != null) {
-                      context.router.replaceAll([const DashboardHomeRoute()]);
+                      if (onNavigate != null) {
+                        onNavigate!(
+                          KostNavItem(
+                            routeName: DashboardHomeRoute.name,
+                            route: const DashboardHomeRoute(),
+                            icon: Icons.grid_view_rounded,
+                            label: 'Pantau Hunian',
+                          ),
+                        );
+                      } else {
+                        context.router.replaceAll([const DashboardHomeRoute()]);
+                      }
                     }
                   },
                   child: KostLogo(showWordmark: expanded, size: 32),
@@ -557,7 +669,9 @@ class _SidebarPanel extends StatelessWidget {
                       selected: item.routeName == activeRouteName,
                       onTap: () {
                         if (closeDrawerOnTap) Navigator.of(context).pop();
-                        if (item.routeName != activeRouteName &&
+                        if (onNavigate != null) {
+                          onNavigate!(item);
+                        } else if (item.routeName != activeRouteName &&
                             Router.maybeOf(context) != null) {
                           context.router.replaceAll([item.route]);
                         }
@@ -628,7 +742,7 @@ class _SidebarNavButton extends StatelessWidget {
     required this.onTap,
   });
 
-  final _NavItem item;
+  final KostNavItem item;
   final bool expanded;
   final bool selected;
   final VoidCallback onTap;
@@ -753,15 +867,15 @@ class _SidebarActionTile extends StatelessWidget {
   }
 }
 
-class _NavCategory {
-  const _NavCategory({required this.label, required this.items});
+class KostNavCategory {
+  const KostNavCategory({required this.label, required this.items});
 
   final String label;
-  final List<_NavItem> items;
+  final List<KostNavItem> items;
 }
 
-class _NavItem {
-  const _NavItem({
+class KostNavItem {
+  const KostNavItem({
     required this.routeName,
     required this.route,
     required this.icon,

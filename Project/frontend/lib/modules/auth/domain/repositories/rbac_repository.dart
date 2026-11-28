@@ -12,6 +12,10 @@ abstract class RbacRepository {
     required List<String> permissionIds,
   });
   Future<void> deleteRole(String roleId);
+  Future<RbacRole> updateRolePermissions({
+    required String roleId,
+    required List<String> permissionIds,
+  }) => throw UnimplementedError();
   Future<void> assignRole({
     required String userId,
     required String roleId,

@@ -1,3 +1,5 @@
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
 import {
   Injectable,
@@ -11,6 +13,7 @@ import type {
   RoomSummaryForLease,
 } from '../../gateway/ports/query-gateway.port';
 import { AddRoomImageDto } from './dto/add-room-image.dto';
+import { BatchCreateRoomsDto } from './dto/batch-create-rooms.dto';
 import { CreateRoomTypeDto } from './dto/create-room-type.dto';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { ListRoomsQueryDto } from './dto/list-rooms-query.dto';
@@ -136,6 +139,18 @@ export class RoomService implements RoomQueryPort {
     );
   }
 
+  async getPublicCatalogRoomById(buildingId: string, id: string) {
+    const room = await this.em.findOne(
+      RoomEntity,
+      { id, buildingId },
+      { populate: ['roomType', 'images'] },
+    );
+    if (!room) {
+      throw new NotFoundException('Kamar tidak ditemukan pada katalog gedung');
+    }
+    return room;
+  }
+
   async listRooms(buildingId: string, query: ListRoomsQueryDto) {
     const where: FilterQuery<RoomEntity> = { buildingId };
     if (query.floor !== undefined) where.floor = query.floor;
@@ -214,6 +229,60 @@ export class RoomService implements RoomQueryPort {
 
     await this.emitRoomCountChanged(buildingId);
     return room;
+  }
+
+  async batchCreateRooms(buildingId: string, dto: BatchCreateRoomsDto) {
+    const roomType = await this.em.findOne(RoomTypeEntity, {
+      id: dto.roomTypeId,
+      buildingId,
+    });
+    if (!roomType) {
+      throw new NotFoundException(
+        'Tipe kamar tidak ditemukan pada gedung ini',
+      );
+    }
+
+    const generatedNumbers = Array.from(
+      { length: dto.count },
+      (_, idx) => `${dto.prefix.trim()}${dto.startNumber + idx}`,
+    );
+
+    const existing = await this.em.find(RoomEntity, {
+      buildingId,
+      roomNumber: { $in: generatedNumbers },
+    });
+    if (existing.length > 0) {
+      const conflicts = existing.map((r) => r.roomNumber).join(', ');
+      throw new UnprocessableEntityException({
+        message: 'Validasi gagal',
+        errors: {
+          roomNumber: [`Nomor kamar sudah digunakan di gedung ini: ${conflicts}`],
+        },
+      });
+    }
+
+    const created = await this.em.transactional(async (tx) => {
+      const rooms = generatedNumbers.map((roomNumber) =>
+        tx.create(RoomEntity, {
+          buildingId,
+          roomType,
+          roomNumber,
+          floor: dto.floor,
+          capacity: dto.capacity,
+          basePrice: dto.basePrice,
+          physicalStatus: RoomPhysicalStatus.AVAILABLE,
+          description: dto.description ?? null,
+        }),
+      );
+      for (const r of rooms) {
+        tx.persist(r);
+      }
+      await tx.flush();
+      return rooms;
+    });
+
+    await this.emitRoomCountChanged(buildingId);
+    return created;
   }
 
   async updateRoom(buildingId: string, id: string, dto: UpdateRoomDto) {
@@ -296,6 +365,36 @@ export class RoomService implements RoomQueryPort {
     return image;
   }
 
+  async uploadRoomImage(
+    buildingId: string,
+    roomId: string,
+    filename: string,
+    isPrimary?: boolean,
+  ) {
+    const room = await this.em.findOne(RoomEntity, { id: roomId, buildingId });
+    if (!room) {
+      throw new NotFoundException('Kamar tidak ditemukan');
+    }
+
+    const existingImages = await this.em.find(RoomImageEntity, { room });
+    const shouldBePrimary = Boolean(isPrimary) || existingImages.length === 0;
+    if (shouldBePrimary) {
+      for (const img of existingImages) {
+        img.isPrimary = false;
+      }
+    }
+
+    // TODO(storage): Ganti path relatif /uploads/rooms/ dengan presigned/public URL Object Storage (MinIO/S3)
+    const image = this.em.create(RoomImageEntity, {
+      room,
+      imageUrl: `/uploads/rooms/${filename}`,
+      isPrimary: shouldBePrimary,
+      sortOrder: existingImages.length,
+    });
+    await this.em.persist(image).flush();
+    return image;
+  }
+
   async deleteRoomImage(
     buildingId: string,
     roomId: string,
@@ -312,7 +411,15 @@ export class RoomService implements RoomQueryPort {
     if (!image) {
       throw new NotFoundException('Foto kamar tidak ditemukan');
     }
+    const localPrefix = '/uploads/rooms/';
+    const imageUrl = image.imageUrl;
     await this.em.removeAndFlush(image);
+
+    if (imageUrl.startsWith(localPrefix)) {
+      const safeFilename = path.basename(imageUrl);
+      const filePath = path.join(process.cwd(), 'uploads', 'rooms', safeFilename);
+      await fs.unlink(filePath).catch(() => undefined);
+    }
     return { deleted: true };
   }
 

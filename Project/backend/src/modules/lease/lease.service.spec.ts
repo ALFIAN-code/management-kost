@@ -50,6 +50,7 @@ describe('LeaseService', () => {
     const em: Record<string, jest.Mock> = {
       findOne: jest.fn(),
       find: jest.fn().mockResolvedValue(overlapping),
+      findAndCount: jest.fn().mockResolvedValue([[], 0]),
       count: jest.fn().mockResolvedValue(0),
       execute: jest.fn().mockResolvedValue(undefined),
       create: jest.fn((_cls: unknown, data: Record<string, unknown>) => ({
@@ -325,5 +326,34 @@ describe('LeaseService', () => {
     expect(dashboard.units[0].occupants[0].resident?.name).toBe(
       'Penghuni Demo',
     );
+  });
+
+  it('listOccupancies dan listMyOccupancies menyertakan roomNumber dan residentName', async () => {
+    const { service, em } = createService();
+    const occRow = {
+      id: 'occ-1',
+      buildingId,
+      roomId,
+      primaryUserId: resident.id,
+      startDate: '2026-12-01',
+      endDate: '2027-03-01',
+      status: OccupancyStatus.RESERVED,
+      agreedPrice: '1500000.00',
+      members: [],
+    };
+    em.findAndCount.mockResolvedValue([[occRow], 1]);
+    em.find.mockResolvedValue([occRow]);
+
+    const listRes = await service.listOccupancies(
+      buildingId,
+      { page: 1, limit: 20 },
+      resident,
+    );
+    expect(listRes.items[0].roomNumber).toBe('A101');
+    expect(listRes.items[0].residentName).toBe('Penghuni Demo');
+
+    const myRes = await service.listMyOccupancies(resident);
+    expect(myRes[0].roomNumber).toBe('A101');
+    expect(myRes[0].roomTypeName).toBe('Deluxe AC');
   });
 });

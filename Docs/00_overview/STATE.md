@@ -3,7 +3,7 @@
 > Ringkasan 1 halaman untuk AI & manusia agar cepat paham konteks tanpa baca semua `docs/`. Update tiap sesi (bagian dari `AGENTS.md:3` checklist). Maks 400 kata.
 
 **Terakhir diupdate:** 2026-11-28
-**Fase:** Development — Sprint 1 (A & B: Backend & Frontend 4 Modul Core + Adaptasi UI/Interaksi **KostFlow** & Tema Login Keycloak `kostflow`) selesai & terverifikasi unit/widget test + live E2E; siap masuk Sprint 2 (`finance` + Midtrans)
+**Fase:** Development — Sprint 1 (A & B: Backend & Frontend 4 Modul Core + Adaptasi UI **KostFlow**, Nested Persistent Shell, & Modul Kamar/Kontrak Terpadu Berbasis Izin) selesai & terverifikasi unit/widget test; siap uji manual & lanjut Sprint 2 (`finance` + Midtrans)
 **Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 48% Project/kode baru (*from scratch*, Sprint 0 & Sprint 1 Core BE+FE selesai).
 
 ## Pilar Arsitektur Terpadu (ADR-007, ADR-011, ADR-015, ADR-016)

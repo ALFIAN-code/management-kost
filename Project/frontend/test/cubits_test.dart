@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kost_management_web/core/network/token_storage.dart';
 import 'package:kost_management_web/modules/auth/domain/entities/auth_user.dart';
@@ -14,6 +15,7 @@ import 'package:kost_management_web/modules/auth/domain/usecases/handle_oidc_cal
 import 'package:kost_management_web/modules/auth/domain/usecases/logout_usecase.dart';
 import 'package:kost_management_web/modules/auth/domain/usecases/start_oidc_login_usecase.dart';
 import 'package:kost_management_web/modules/auth/domain/usecases/update_profile_usecase.dart';
+import 'package:kost_management_web/modules/auth/domain/usecases/update_role_permissions_usecase.dart';
 import 'package:kost_management_web/modules/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kost_management_web/modules/auth/presentation/bloc/auth_event.dart';
 import 'package:kost_management_web/modules/auth/presentation/bloc/auth_state.dart';
@@ -45,8 +47,10 @@ import 'package:kost_management_web/modules/room/domain/usecases/create_room_use
 import 'package:kost_management_web/modules/room/domain/usecases/get_room_catalog_usecase.dart';
 import 'package:kost_management_web/modules/room/domain/usecases/get_room_types_usecase.dart';
 import 'package:kost_management_web/modules/room/domain/usecases/get_rooms_usecase.dart';
+import 'package:kost_management_web/modules/room/domain/usecases/room_management_usecases.dart';
 import 'package:kost_management_web/modules/room/domain/usecases/update_room_status_usecase.dart';
 import 'package:kost_management_web/modules/room/presentation/cubit/room_cubit.dart';
+import 'package:kost_management_web/modules/room/presentation/cubit/room_detail_cubit.dart';
 
 class _StubAuthRepo implements AuthRepository {
   bool failCallback = false;
@@ -105,6 +109,26 @@ class _StubBuildingRepo implements BuildingRepository {
     );
     buildings.add(item);
     return item;
+  }
+
+  @override
+  Future<BuildingEntity> updateBuilding({
+    required String id,
+    String? code,
+    String? name,
+    String? address,
+  }) async {
+    final idx = buildings.indexWhere((b) => b.id == id);
+    final existing = buildings[idx];
+    final updated = BuildingEntity(
+      id: existing.id,
+      code: code ?? existing.code,
+      name: name ?? existing.name,
+      address: address ?? existing.address,
+      totalRooms: existing.totalRooms,
+    );
+    buildings[idx] = updated;
+    return updated;
   }
 
   @override
@@ -210,20 +234,100 @@ class _StubRoomRepo implements RoomRepository {
   @override
   Future<List<RoomEntity>> getRooms({
     int? floor,
+    String? roomTypeId,
     String? physicalStatus,
     String? query,
   }) async => const [
     RoomEntity(
       id: 'r1',
       buildingId: 'b1',
+      roomTypeId: 'rt1',
       roomNumber: 'A101',
       floor: 1,
       capacity: 1,
       physicalStatus: 'available',
       basePrice: '1500000.00',
       roomTypeName: 'Deluxe AC',
+      facilities: ['AC'],
     ),
   ];
+
+  @override
+  Future<RoomEntity> getRoomById(
+    String roomId, {
+    String? catalogBuildingId,
+  }) async => (await getRooms()).first;
+
+  @override
+  Future<List<RoomEntity>> batchCreateRooms({
+    required String roomTypeId,
+    required String prefix,
+    required int startNumber,
+    required int count,
+    required int floor,
+    required int capacity,
+    required String basePrice,
+    String? description,
+  }) async => [
+    for (var i = 0; i < count; i++)
+      RoomEntity(
+        id: 'batch-$i',
+        buildingId: 'b1',
+        roomTypeId: roomTypeId,
+        roomNumber: '$prefix${startNumber + i}',
+        floor: floor,
+        capacity: capacity,
+        physicalStatus: 'available',
+        basePrice: basePrice,
+        roomTypeName: 'Deluxe AC',
+      ),
+  ];
+
+  @override
+  Future<RoomImageEntity> uploadRoomImage({
+    required String roomId,
+    required Uint8List bytes,
+    required String filename,
+    bool isPrimary = false,
+  }) async => const RoomImageEntity(
+    id: 'img-1',
+    imageUrl: '/uploads/rooms/img.png',
+    isPrimary: true,
+    sortOrder: 0,
+  );
+
+  @override
+  Future<void> deleteRoomImage(String roomId, String imageId) async {}
+
+  @override
+  Future<void> deleteRoom(String roomId) async {}
+
+  @override
+  Future<RoomEntity> updateRoom({
+    required String roomId,
+    String? roomTypeId,
+    String? roomNumber,
+    int? floor,
+    int? capacity,
+    String? basePrice,
+    String? physicalStatus,
+    String? description,
+  }) async => (await getRooms()).first;
+
+  @override
+  Future<RoomTypeEntity> updateRoomType({
+    required String id,
+    required String name,
+    required List<String> facilities,
+  }) async => RoomTypeEntity(
+    id: id,
+    buildingId: 'b1',
+    name: name,
+    facilities: facilities,
+  );
+
+  @override
+  Future<void> deleteRoomType(String id) async {}
 
   @override
   Future<RoomEntity> updateRoomPhysicalStatus(
@@ -361,6 +465,20 @@ class _StubRbacRepo implements RbacRepository {
   Future<void> deleteRole(String roleId) async {}
 
   @override
+  Future<RbacRole> updateRolePermissions({
+    required String roleId,
+    required List<String> permissionIds,
+  }) async => RbacRole(
+    id: roleId,
+    name: 'security',
+    displayName: 'Satpam',
+    isSystem: false,
+    permissions: const [
+      PermissionItem(id: 'p1', name: 'room:read', module: 'room'),
+    ],
+  );
+
+  @override
   Future<List<PermissionItem>> getPermissions() async => const [
     PermissionItem(id: 'p1', name: 'room:read', module: 'room'),
   ];
@@ -461,27 +579,89 @@ void main() {
       );
       expect(settingsCubit.state.settings?.isFinanceActive, isFalse);
 
+      expect(
+        await ctxCubit.updateExistingBuilding(id: 'b1', name: 'Melati Baru'),
+        isTrue,
+      );
+      expect(repo.buildings.first.name, 'Melati Baru');
+
       await ctxCubit.close();
       await settingsCubit.close();
     },
   );
 
-  test('RoomCubit memuat, menambah, dan mengubah status fisik kamar', () async {
-    final repo = _StubRoomRepo();
-    final cubit = RoomCubit(
-      getRoomTypes: GetRoomTypesUseCase(repo),
-      createRoomType: CreateRoomTypeUseCase(repo),
-      getRooms: GetRoomsUseCase(repo),
-      createRoom: CreateRoomUseCase(repo),
-      updateRoomStatus: UpdateRoomStatusUseCase(repo),
-    );
+  test(
+    'RoomCubit & RoomDetailCubit mengelola batch, katalog, foto, dan sewa',
+    () async {
+      final repo = _StubRoomRepo();
+      final leaseRepo = _StubLeaseRepo();
+      final buildingRepo = _StubBuildingRepo();
+      final rbacRepo = _StubRbacRepo();
 
-    await cubit.loadAll();
-    expect(cubit.state.rooms.length, 1);
-    await cubit.togglePhysicalStatus(cubit.state.rooms.first);
-    expect(repo.lastStatusUpdated, 'under_maintenance');
-    await cubit.close();
-  });
+      final cubit = RoomCubit(
+        getRoomTypes: GetRoomTypesUseCase(repo),
+        createRoomType: CreateRoomTypeUseCase(repo),
+        getRooms: GetRoomsUseCase(repo),
+        createRoom: CreateRoomUseCase(repo),
+        updateRoomStatus: UpdateRoomStatusUseCase(repo),
+        batchCreateRooms: BatchCreateRoomsUseCase(repo),
+        getBuildingCatalog: GetBuildingCatalogUseCase(buildingRepo),
+        getRoomCatalog: GetRoomCatalogUseCase(repo),
+      );
+
+      await cubit.loadAll();
+      expect(cubit.state.rooms.length, 1);
+      await cubit.togglePhysicalStatus(cubit.state.rooms.first);
+      expect(repo.lastStatusUpdated, 'under_maintenance');
+      expect(
+        await cubit.batchGenerateRooms(
+          roomTypeId: 'rt1',
+          prefix: 'B-',
+          startNumber: 201,
+          count: 3,
+          floor: 2,
+          capacity: 1,
+          basePrice: '1600000',
+        ),
+        isTrue,
+      );
+
+      await cubit.loadCatalog();
+      expect(cubit.state.isCatalogMode, isTrue);
+      expect(cubit.state.catalogBuildings.length, 1);
+
+      final detailCubit = RoomDetailCubit(
+        getRoomDetail: GetRoomDetailUseCase(repo),
+        updateRoomStatus: UpdateRoomStatusUseCase(repo),
+        uploadRoomImage: UploadRoomImageUseCase(repo),
+        deleteRoomImage: DeleteRoomImageUseCase(repo),
+        deleteRoom: DeleteRoomUseCase(repo),
+        createOccupancy: CreateOccupancyUseCase(leaseRepo),
+        getBuildingCatalog: GetBuildingCatalogUseCase(buildingRepo),
+        getRbacOverview: GetRbacOverviewUseCase(rbacRepo),
+      );
+      await detailCubit.load(roomId: 'r1', canReadStaff: true);
+      expect(detailCubit.state.room?.roomNumber, 'A101');
+      expect(
+        await detailCubit.uploadImage(
+          bytes: Uint8List.fromList([1, 2, 3]),
+          filename: 'foto.png',
+          isPrimary: true,
+        ),
+        isTrue,
+      );
+      expect(
+        await detailCubit.submitOccupancy(
+          startDate: '2026-12-01',
+          durationMonths: 3,
+        ),
+        isTrue,
+      );
+
+      await cubit.close();
+      await detailCubit.close();
+    },
+  );
 
   test(
     'OccupancyCubit & CatalogBookingCubit mengelola booking dan aksi transisi',
@@ -539,6 +719,7 @@ void main() {
       deleteRole: DeleteCustomRoleUseCase(repo),
       assignRole: AssignUserRoleUseCase(repo),
       createStaff: CreateStaffUseCase(repo),
+      updateRolePermissions: UpdateRolePermissionsUseCase(repo),
     );
 
     await rbacCubit.load();
@@ -547,6 +728,13 @@ void main() {
       await rbacCubit.createCustomRole(
         name: 'security',
         displayName: 'Satpam',
+        permissionIds: ['p1'],
+      ),
+      isTrue,
+    );
+    expect(
+      await rbacCubit.saveRolePermissions(
+        roleId: 'role-2',
         permissionIds: ['p1'],
       ),
       isTrue,

@@ -119,6 +119,33 @@ class BuildingContextCubit extends Cubit<BuildingContextState> {
     }
   }
 
+  Future<bool> updateExistingBuilding({
+    required String id,
+    String? code,
+    String? name,
+    String? address,
+  }) async {
+    emit(state.copyWith(isLoading: true, errorMessage: null));
+    try {
+      await _createBuilding.repository.updateBuilding(
+        id: id,
+        code: code,
+        name: name,
+        address: address,
+      );
+      await loadBuildings();
+      return true;
+    } catch (err) {
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: extractServerErrorMessage(err),
+        ),
+      );
+      return false;
+    }
+  }
+
   void clear() {
     emit(const BuildingContextState());
   }

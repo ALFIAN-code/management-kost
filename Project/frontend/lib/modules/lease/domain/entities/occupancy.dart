@@ -10,6 +10,10 @@ class OccupancyEntity extends Equatable {
     required this.endDate,
     required this.status,
     required this.agreedPrice,
+    this.roomNumber,
+    this.roomTypeName,
+    this.residentName,
+    this.residentEmail,
   });
 
   final String id;
@@ -20,6 +24,10 @@ class OccupancyEntity extends Equatable {
   final String endDate;
   final String status;
   final String agreedPrice;
+  final String? roomNumber;
+  final String? roomTypeName;
+  final String? residentName;
+  final String? residentEmail;
 
   @override
   List<Object?> get props => [
@@ -31,6 +39,10 @@ class OccupancyEntity extends Equatable {
     endDate,
     status,
     agreedPrice,
+    roomNumber,
+    roomTypeName,
+    residentName,
+    residentEmail,
   ];
 }
 

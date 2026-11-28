@@ -8,10 +8,12 @@ class GetRoomsUseCase {
 
   Future<List<RoomEntity>> call({
     int? floor,
+    String? roomTypeId,
     String? physicalStatus,
     String? query,
   }) => _repository.getRooms(
     floor: floor,
+    roomTypeId: roomTypeId,
     physicalStatus: physicalStatus,
     query: query,
   );

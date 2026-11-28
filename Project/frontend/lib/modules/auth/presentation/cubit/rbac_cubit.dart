@@ -7,6 +7,7 @@ import '../../domain/usecases/create_custom_role_usecase.dart';
 import '../../domain/usecases/create_staff_usecase.dart';
 import '../../domain/usecases/delete_custom_role_usecase.dart';
 import '../../domain/usecases/get_rbac_overview_usecase.dart';
+import '../../domain/usecases/update_role_permissions_usecase.dart';
 
 class RbacState extends Equatable {
   const RbacState({
@@ -61,11 +62,13 @@ class RbacCubit extends Cubit<RbacState> {
     required DeleteCustomRoleUseCase deleteRole,
     required AssignUserRoleUseCase assignRole,
     required CreateStaffUseCase createStaff,
+    UpdateRolePermissionsUseCase? updateRolePermissions,
   }) : _getOverview = getOverview,
        _createRole = createRole,
        _deleteRole = deleteRole,
        _assignRole = assignRole,
        _createStaff = createStaff,
+       _updateRolePermissions = updateRolePermissions,
        super(const RbacState());
 
   final GetRbacOverviewUseCase _getOverview;
@@ -73,6 +76,7 @@ class RbacCubit extends Cubit<RbacState> {
   final DeleteCustomRoleUseCase _deleteRole;
   final AssignUserRoleUseCase _assignRole;
   final CreateStaffUseCase _createStaff;
+  final UpdateRolePermissionsUseCase? _updateRolePermissions;
 
   Future<void> load({bool includeUsers = true}) async {
     emit(
@@ -164,6 +168,23 @@ class RbacCubit extends Cubit<RbacState> {
       );
       await load();
       emit(state.copyWith(successMessage: 'Akun staf berhasil dibuat'));
+      return true;
+    } catch (err) {
+      emit(state.copyWith(errorMessage: extractServerErrorMessage(err)));
+      return false;
+    }
+  }
+
+  Future<bool> saveRolePermissions({
+    required String roleId,
+    required List<String> permissionIds,
+  }) async {
+    final useCase = _updateRolePermissions;
+    if (useCase == null) return false;
+    try {
+      await useCase(roleId: roleId, permissionIds: permissionIds);
+      await load();
+      emit(state.copyWith(successMessage: 'Izin role berhasil diperbarui'));
       return true;
     } catch (err) {
       emit(state.copyWith(errorMessage: extractServerErrorMessage(err)));

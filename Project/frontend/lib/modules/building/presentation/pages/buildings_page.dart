@@ -123,6 +123,8 @@ class _BuildingsPageState extends State<BuildingsPage> {
                 _BuildingListWrap(
                   buildings: bState.buildings,
                   activeId: bState.activeBuilding?.id,
+                  canEdit: canCreate,
+                  onEdit: (b) => _showEditBuildingDialog(context, b),
                 ),
                 const SizedBox(height: 22),
                 if (bState.activeBuilding != null)
@@ -200,6 +202,74 @@ class _BuildingsPageState extends State<BuildingsPage> {
       }
     }
   }
+
+  Future<void> _showEditBuildingDialog(
+    BuildContext context,
+    BuildingEntity building,
+  ) async {
+    final codeCtrl = TextEditingController(text: building.code);
+    final nameCtrl = TextEditingController(text: building.name);
+    final addressCtrl = TextEditingController(text: building.address);
+    final cubit = context.read<BuildingContextCubit>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Edit Gedung ${building.code}'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: codeCtrl,
+                decoration: const InputDecoration(labelText: 'Kode Gedung'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Nama Gedung'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: addressCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Alamat Lengkap'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          AppButton(
+            label: 'Batal',
+            variant: AppButtonVariant.ghost,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          AppButton(
+            label: 'Simpan',
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final ok = await cubit.updateExistingBuilding(
+        id: building.id,
+        code: codeCtrl.text.trim(),
+        name: nameCtrl.text.trim(),
+        address: addressCtrl.text.trim(),
+      );
+      if (ok && context.mounted) {
+        KostToast.show(
+          context,
+          title: 'Gedung Diperbarui',
+          subtitle: '${codeCtrl.text.trim()} — ${nameCtrl.text.trim()}',
+          tone: KostToastTone.green,
+        );
+      }
+    }
+  }
 }
 
 class _HeaderBar extends StatelessWidget {
@@ -234,10 +304,17 @@ class _HeaderBar extends StatelessWidget {
 }
 
 class _BuildingListWrap extends StatelessWidget {
-  const _BuildingListWrap({required this.buildings, this.activeId});
+  const _BuildingListWrap({
+    required this.buildings,
+    this.activeId,
+    this.canEdit = false,
+    this.onEdit,
+  });
 
   final List<BuildingEntity> buildings;
   final String? activeId;
+  final bool canEdit;
+  final ValueChanged<BuildingEntity>? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +363,16 @@ class _BuildingListWrap extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (canEdit && onEdit != null)
+                        IconButton(
+                          tooltip: 'Edit Gedung',
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 17,
+                            color: p.textSecondary,
+                          ),
+                          onPressed: () => onEdit!(b),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 10),

@@ -2,6 +2,24 @@
 
 ---
 
+## [2026-11-28 22:10] Penyatuan Modul Kamar & Kontrak Berbasis Izin, Nested Sidebar Statis, & Upload Foto Lokal
+
+**Status:** Selesai
+**Dikerjakan:**
+- Menerapkan nested persistent shell (`AppLayoutRoute` + `KostShellScope` + `AutoRouter()`) pada `Project/frontend/` sehingga sidebar dan topbar global tidak ikut re-render saat navigasi antar halaman.
+- Menyatukan menu & halaman `Kamar` (`/rooms`, `/rooms/:id`, `/rooms/add`, `/rooms/:id/edit`) serta `Kontrak Sewa` (`/occupancies`) berbasis RBAC permission, lengkap dengan `Batch Generator` (`POST /rooms/batch`), tab `Tipe Kamar`, galeri foto lokal (`POST /rooms/:id/images/upload` ke `uploads/rooms/` dengan `TODO(storage)` MinIO/S3), serta fitur `Edit Gedung` dan edit permission `Role Kustom`.
+- Memperkaya respons API `occupancies` dengan `roomNumber`, `roomTypeName`, `residentName`, `residentEmail`.
+- Verifikasi: Backend **11/11 suite (52/52 test)**, Frontend `flutter analyze` **0 issue** & **27/27 test** lulus + `flutter build web --release` sukses; daemon `:3001` & `:8081` aktif.
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/ARCHITECTURE.md`, `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Pemeriksaan manual oleh pengguna di `http://localhost:8081`, lalu lanjut Sprint 2 (`finance` + Midtrans) & migrasi Object Storage.
+**Catatan/masalah:**
+- `uploads/` lokal hanya untuk prototipe/dev dan di-gitignore; produksi direncanakan ke MinIO/S3.
+
+---
+
 ## [2026-11-28 21:30] Adaptasi Desain & Interaksi KostFlow pada Flutter Web dan Tema Login Keycloak 26
 
 **Status:** Selesai

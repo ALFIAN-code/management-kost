@@ -13,6 +13,10 @@ class OccupancyModel {
       endDate: json['endDate']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       agreedPrice: json['agreedPrice']?.toString() ?? '0.00',
+      roomNumber: json['roomNumber']?.toString(),
+      roomTypeName: json['roomTypeName']?.toString(),
+      residentName: json['residentName']?.toString(),
+      residentEmail: json['residentEmail']?.toString(),
     );
   }
 

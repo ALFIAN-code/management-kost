@@ -129,6 +129,11 @@ class _RbacPageState extends State<RbacPage> {
                         child: _RolePermissionsPanel(
                           role: activeRole,
                           allPermissions: state.permissions,
+                          onSavePermissions: (roleId, ids) =>
+                              _cubit.saveRolePermissions(
+                                roleId: roleId,
+                                permissionIds: ids,
+                              ),
                         ),
                       ),
                     ],
@@ -146,6 +151,11 @@ class _RbacPageState extends State<RbacPage> {
                   _RolePermissionsPanel(
                     role: activeRole,
                     allPermissions: state.permissions,
+                    onSavePermissions: (roleId, ids) =>
+                        _cubit.saveRolePermissions(
+                          roleId: roleId,
+                          permissionIds: ids,
+                        ),
                   ),
                 ],
 
@@ -684,51 +694,96 @@ class _SelectableRoleItem extends StatelessWidget {
   }
 }
 
-class _RolePermissionsPanel extends StatelessWidget {
+class _RolePermissionsPanel extends StatefulWidget {
   const _RolePermissionsPanel({
     required this.role,
     required this.allPermissions,
+    required this.onSavePermissions,
   });
 
   final RbacRole? role;
   final List<PermissionItem> allPermissions;
+  final Future<bool> Function(String roleId, List<String> permissionIds)
+  onSavePermissions;
+
+  @override
+  State<_RolePermissionsPanel> createState() => _RolePermissionsPanelState();
+}
+
+class _RolePermissionsPanelState extends State<_RolePermissionsPanel> {
+  late Set<String> _selectedIds;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSelected();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RolePermissionsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role?.id != widget.role?.id ||
+        oldWidget.role?.permissions.length != widget.role?.permissions.length) {
+      _syncSelected();
+    }
+  }
+
+  void _syncSelected() {
+    final role = widget.role;
+    if (role == null) {
+      _selectedIds = {};
+      return;
+    }
+    _selectedIds = {
+      for (final p in widget.allPermissions)
+        if (role.permissions.any((rp) => rp.id == p.id || rp.name == p.name))
+          p.id,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.kost;
+    final role = widget.role;
     if (role == null) {
       return const SizedBox.shrink();
     }
-    final isOwnerRole = role!.name == 'owner';
+    final isOwnerRole = role.name == 'owner';
+    final isEditable = !role.isSystem;
 
     return KostBoardCard(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Izin Granular — ${role!.displayName}',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: p.textPrimary,
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Izin Granular — ${role.displayName}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: p.textPrimary,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      isOwnerRole
-                          ? 'Role Pemilik Kost memiliki akses penuh otomatis ke seluruh modul & gedung.'
-                          : 'Daftar izin modul yang aktif untuk peran ini.',
-                      style: TextStyle(fontSize: 12, color: p.textSecondary),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isOwnerRole
+                        ? 'Role Pemilik Kost memiliki akses penuh otomatis ke seluruh modul & gedung.'
+                        : (isEditable
+                              ? 'Centang izin modul yang diinginkan lalu klik Simpan Izin.'
+                              : 'Daftar izin modul bawaan sistem untuk peran ini.'),
+                    style: TextStyle(fontSize: 12, color: p.textSecondary),
+                  ),
+                ],
               ),
               if (isOwnerRole)
                 Container(
@@ -748,11 +803,27 @@ class _RolePermissionsPanel extends StatelessWidget {
                       color: p.pillAmberFg,
                     ),
                   ),
+                )
+              else if (isEditable)
+                AppButton(
+                  label: 'Simpan Izin',
+                  icon: Icons.save_outlined,
+                  isLoading: _isSaving,
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          setState(() => _isSaving = true);
+                          await widget.onSavePermissions(
+                            role.id,
+                            _selectedIds.toList(),
+                          );
+                          if (mounted) setState(() => _isSaving = false);
+                        },
                 ),
             ],
           ),
           const SizedBox(height: 14),
-          if (allPermissions.isEmpty)
+          if (widget.allPermissions.isEmpty)
             Text(
               'Daftar izin belum dimuat.',
               style: TextStyle(fontSize: 12, color: p.textMuted),
@@ -762,15 +833,18 @@ class _RolePermissionsPanel extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final perm in allPermissions)
+                for (final perm in widget.allPermissions)
                   Builder(
                     builder: (context) {
                       final active =
                           isOwnerRole ||
-                          role!.permissions.any(
-                            (rp) => rp.id == perm.id || rp.name == perm.name,
-                          );
-                      return Container(
+                          (isEditable
+                              ? _selectedIds.contains(perm.id)
+                              : role.permissions.any(
+                                  (rp) =>
+                                      rp.id == perm.id || rp.name == perm.name,
+                                ));
+                      final chip = Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -805,6 +879,21 @@ class _RolePermissionsPanel extends StatelessWidget {
                             ),
                           ],
                         ),
+                      );
+
+                      if (!isEditable) return chip;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          setState(() {
+                            if (active) {
+                              _selectedIds.remove(perm.id);
+                            } else {
+                              _selectedIds.add(perm.id);
+                            }
+                          });
+                        },
+                        child: chip,
                       );
                     },
                   ),

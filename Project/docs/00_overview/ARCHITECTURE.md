@@ -24,6 +24,12 @@ Implementasi *from scratch* **Sistem Manajemen Rumah Kost Multi-Gedung** dengan 
 | Opsional (`O5`) | `notification` | `notification_logs` + `WhatsAppAdapter` / `EmailAdapter` |
 | Opsional (`O6`) | `ai-assistant` | MCP Server JSON-RPC 2.0 (*stateless read-only* lewat `QueryGateway`) |
 
+## Keputusan Implementasi UI & Storage Terkini (2026-11-28)
+
+1. **Nested Persistent Shell (`AppLayoutRoute`):** Seluruh rute terautentikasi di `Project/frontend/lib/core/router/app_router.dart` berada di bawah `AppLayoutRoute` (`app_layout_page.dart`) dengan `KostShellScope` + `AutoRouter()`, sehingga sidebar kiri (`256px ↔ 76px`) dan topbar global (`BuildingSwitcher`, badge scope/user, keluar) tetap statis sementara hanya area konten kanan yang bertransisi *fade*.
+2. **Menu Terpadu Berbasis Permission (Tanpa Pemisahan Role Menu):** Menu `Kamar` (`/rooms`, `/rooms/add`, `/rooms/:id`, `/rooms/:id/edit`) dan `Kontrak Sewa` (`/occupancies`) dipakai bersama oleh Pemilik, Pengelola, maupun Penghuni. Perbedaan tampilan & aksi sepenuhnya dikendalikan izin granular RBAC (`room:read`, `room:write`, `room:delete`, `occupancy:read`, `occupancy:approve`, `occupancy:assign`). Fitur batch input kamar (`POST /rooms/batch`), manajemen `Tipe Kamar`, dan unggah/hapus foto unit terintegrasi di modul yang sama.
+3. **`TODO(storage)` Media Foto Kamar (Local Disk → Object Storage):** Saat ini unggah foto kamar (`POST /rooms/:id/images/upload`) masih disimpan ke disk lokal server (`uploads/rooms/`) dan disajikan lewat static prefix `/uploads/` pada mode prototipe/dev. **Rencana migrasi produksi:** pindahkan ke Object Storage S3-compatible (**MinIO / Cloudflare R2 / AWS S3**) menggunakan pre-signed URL / streaming adapter agar *stateless* di multi-instance container.
+
 ## Rujukan Kontrak
 
 | Topik | Dokumen Acuan |

@@ -95,6 +95,24 @@ class RbacRemoteDatasource {
     await _dioClient.dio.delete<Map<String, dynamic>>('/roles/$roleId');
   }
 
+  Future<RbacRole> updateRolePermissions({
+    required String roleId,
+    required List<String> permissionIds,
+  }) async {
+    final res = await _dioClient.dio.patch<Map<String, dynamic>>(
+      '/roles/$roleId',
+      data: {'permissionIds': permissionIds},
+    );
+    final parsed = ApiResponse<RbacRole>.fromJson(
+      res.data ?? {},
+      (raw) => RbacModels.roleFromJson(raw as Map<String, dynamic>),
+    );
+    if (!parsed.status || parsed.data == null) {
+      throw ServerException(message: parsed.message, errors: parsed.errors);
+    }
+    return parsed.data!;
+  }
+
   Future<void> assignRole({
     required String userId,
     required String roleId,

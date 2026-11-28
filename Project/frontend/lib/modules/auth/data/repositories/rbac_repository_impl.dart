@@ -39,6 +39,15 @@ class RbacRepositoryImpl implements RbacRepository {
       _remoteDatasource.deleteRole(roleId);
 
   @override
+  Future<RbacRole> updateRolePermissions({
+    required String roleId,
+    required List<String> permissionIds,
+  }) => _remoteDatasource.updateRolePermissions(
+    roleId: roleId,
+    permissionIds: permissionIds,
+  );
+
+  @override
   Future<void> assignRole({
     required String userId,
     required String roleId,

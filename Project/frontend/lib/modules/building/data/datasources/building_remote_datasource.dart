@@ -60,6 +60,26 @@ class BuildingRemoteDatasource {
     return parsed.data!;
   }
 
+  Future<BuildingEntity> updateBuilding({
+    required String id,
+    String? code,
+    String? name,
+    String? address,
+  }) async {
+    final res = await _dioClient.dio.patch<Map<String, dynamic>>(
+      '/buildings/$id',
+      data: {'code': ?code, 'name': ?name, 'address': ?address},
+    );
+    final parsed = ApiResponse<BuildingEntity>.fromJson(
+      res.data ?? {},
+      (raw) => BuildingModel.entityFromJson(raw as Map<String, dynamic>),
+    );
+    if (!parsed.status || parsed.data == null) {
+      throw ServerException(message: parsed.message, errors: parsed.errors);
+    }
+    return parsed.data!;
+  }
+
   Future<BuildingSettingsEntity> fetchSettings(String buildingId) async {
     final res = await _dioClient.dio.get<Map<String, dynamic>>(
       '/buildings/$buildingId/settings',

@@ -27,6 +27,19 @@ class BuildingRepositoryImpl implements BuildingRepository {
   );
 
   @override
+  Future<BuildingEntity> updateBuilding({
+    required String id,
+    String? code,
+    String? name,
+    String? address,
+  }) => _remoteDatasource.updateBuilding(
+    id: id,
+    code: code,
+    name: name,
+    address: address,
+  );
+
+  @override
   Future<BuildingSettingsEntity> getSettings(String buildingId) =>
       _remoteDatasource.fetchSettings(buildingId);
 

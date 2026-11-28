@@ -280,14 +280,14 @@ class _LoginFormPanel extends StatelessWidget {
         listener: (context, state) {
           if (state.status == AuthStatus.authenticated &&
               Router.maybeOf(context) != null) {
-            context.router.replaceAll([const DashboardHomeRoute()]);
+            context.router.replaceAll([const AppLayoutRoute()]);
           }
         },
         builder: (context, state) {
           if (state.status == AuthStatus.authenticated) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted && Router.maybeOf(context) != null) {
-                context.router.replaceAll([const DashboardHomeRoute()]);
+                context.router.replaceAll([const AppLayoutRoute()]);
               }
             });
           }

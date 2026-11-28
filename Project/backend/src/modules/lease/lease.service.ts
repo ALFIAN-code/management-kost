@@ -431,8 +431,10 @@ export class LeaseService {
       orderBy: { createdAt: 'DESC' },
     });
 
+    const enriched = await this.enrichOccupancies(items);
+
     return {
-      items,
+      items: enriched,
       meta: {
         page: query.page,
         limit: query.limit,
@@ -443,11 +445,61 @@ export class LeaseService {
   }
 
   async listMyOccupancies(actor: AuthenticatedUser) {
-    return this.em.find(
+    const items = await this.em.find(
       OccupancyEntity,
       { primaryUserId: actor.id },
       { populate: ['members'], orderBy: { createdAt: 'DESC' } },
     );
+    return this.enrichOccupancies(items);
+  }
+
+  private async enrichOccupancies(items: OccupancyEntity[]) {
+    if (items.length === 0) {
+      return [];
+    }
+
+    const buildingIds = [...new Set(items.map((o) => o.buildingId))];
+    const [roomsByBuilding, userMap] = await Promise.all([
+      Promise.all(
+        buildingIds.map(async (bId) => ({
+          bId,
+          rooms: await this.roomQueryPort.listRoomsSummaryByBuilding(bId),
+        })),
+      ),
+      this.authQueryPort.getUsersSummaryByIds(
+        items.map((o) => o.primaryUserId),
+      ),
+    ]);
+
+    const roomMap = new Map<string, { roomNumber: string; roomTypeName: string }>();
+    for (const group of roomsByBuilding) {
+      for (const room of group.rooms) {
+        roomMap.set(room.id, {
+          roomNumber: room.roomNumber,
+          roomTypeName: room.roomTypeName,
+        });
+      }
+    }
+
+    return items.map((occ) => {
+      const roomInfo = roomMap.get(occ.roomId);
+      const userInfo = userMap[occ.primaryUserId];
+      return {
+        id: occ.id,
+        buildingId: occ.buildingId,
+        roomId: occ.roomId,
+        primaryUserId: occ.primaryUserId,
+        startDate: occ.startDate,
+        endDate: occ.endDate,
+        status: occ.status,
+        agreedPrice: occ.agreedPrice,
+        members: occ.members,
+        roomNumber: roomInfo?.roomNumber ?? null,
+        roomTypeName: roomInfo?.roomTypeName ?? null,
+        residentName: userInfo?.name ?? null,
+        residentEmail: userInfo?.email ?? null,
+      };
+    });
   }
 
   async getOccupancyById(

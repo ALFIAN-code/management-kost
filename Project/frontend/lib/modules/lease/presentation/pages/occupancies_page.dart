@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/kost_palette.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../building/presentation/cubit/building_context_cubit.dart';
 import '../../../shared/presentation/widgets/app_button.dart';
 import '../../../shared/presentation/widgets/app_empty_state.dart';
@@ -29,8 +30,21 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
   void initState() {
     super.initState();
     _cubit = sl<OccupancyCubit>();
-    if (context.read<BuildingContextCubit>().state.activeBuilding != null) {
-      _cubit.load();
+    _loadForCurrentRole();
+  }
+
+  bool get _isStaff {
+    final user = context.read<AuthBloc>().state.user;
+    return user != null &&
+        (user.isOwner || user.hasPermission('occupancy:read'));
+  }
+
+  void _loadForCurrentRole() {
+    final active = context.read<BuildingContextCubit>().state.activeBuilding;
+    if (_isStaff && active != null) {
+      _cubit.load(myOnly: false);
+    } else if (!_isStaff) {
+      _cubit.load(myOnly: true);
     }
   }
 
@@ -43,6 +57,15 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.kost;
+    final user = context.watch<AuthBloc>().state.user;
+    final isStaff =
+        user != null && (user.isOwner || user.hasPermission('occupancy:read'));
+    final canApprove =
+        user != null &&
+        (user.isOwner || user.hasPermission('occupancy:approve'));
+    final canAssign =
+        user != null &&
+        (user.isOwner || user.hasPermission('occupancy:assign'));
     final activeBuilding = context
         .watch<BuildingContextCubit>()
         .state
@@ -51,22 +74,57 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
     return BlocProvider.value(
       value: _cubit,
       child: BlocListener<BuildingContextCubit, BuildingContextState>(
-        listenWhen: (p, c) => p.activeBuilding?.id != c.activeBuilding?.id,
-        listener: (_, state) {
-          if (state.activeBuilding != null) _cubit.load();
+        listenWhen: (prev, curr) =>
+            prev.activeBuilding?.id != curr.activeBuilding?.id,
+        listener: (_, bState) {
+          if (isStaff && bState.activeBuilding != null) {
+            _cubit.load(myOnly: false);
+          } else if (!isStaff) {
+            _cubit.load(myOnly: true);
+          }
         },
-        child: BlocBuilder<OccupancyCubit, OccupancyListState>(
+        child: BlocConsumer<OccupancyCubit, OccupancyListState>(
+          listener: (context, state) {
+            if (state.successMessage != null) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.successMessage!)));
+            }
+          },
           builder: (context, state) {
+            final needsBuilding = isStaff && activeBuilding == null;
+
             return AppShellScaffold(
-              title: 'Manajemen Kontrak Sewa & Hunian',
+              title: isStaff
+                  ? 'Manajemen Kontrak Sewa & Hunian'
+                  : 'Kontrak Sewa Saya',
               activeRouteName: OccupanciesRoute.name,
-              headerFilters: activeBuilding == null
+              headerActions: isStaff && canAssign && activeBuilding != null
+                  ? AppButton(
+                      label: '+ Alokasi Manual',
+                      icon: Icons.person_add_alt_1_outlined,
+                      onPressed: () =>
+                          _showManualAssignDialog(context, activeBuilding.id),
+                    )
+                  : (!isStaff
+                        ? AppButton(
+                            label: 'Jelajahi Kamar',
+                            icon: Icons.bedroom_parent_outlined,
+                            variant: AppButtonVariant.secondary,
+                            onPressed: () {
+                              if (Router.maybeOf(context) != null) {
+                                context.router.navigate(const RoomsRoute());
+                              }
+                            },
+                          )
+                        : null),
+              headerFilters: needsBuilding
                   ? null
                   : _StatusFilterBar(
                       selected: state.statusFilter,
-                      onSelect: (s) => _cubit.load(status: s),
+                      onSelect: (s) => _cubit.load(status: s, myOnly: !isStaff),
                     ),
-              body: activeBuilding == null
+              body: needsBuilding
                   ? const AppEmptyState(
                       message: 'Pilih gedung terlebih dahulu.',
                     )
@@ -100,18 +158,23 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
                                   width: 480,
                                   child: _OccupancyCard(
                                     occupancy: occ,
-                                    onAction: (action) async {
-                                      await _cubit.runAction(occ.id, action);
-                                      if (context.mounted) {
-                                        KostToast.show(
-                                          context,
-                                          title: 'Status Kontrak Diperbarui',
-                                          subtitle:
-                                              'Transisi ${action.name} dijalankan.',
-                                          tone: KostToastTone.green,
+                                    isStaff: isStaff,
+                                    canApprove: canApprove,
+                                    canAssign: canAssign,
+                                    onOpenRoom: () {
+                                      if (Router.maybeOf(context) != null) {
+                                        context.router.navigate(
+                                          RoomDetailRoute(
+                                            roomId: occ.roomId,
+                                            buildingId: isStaff
+                                                ? null
+                                                : occ.buildingId,
+                                          ),
                                         );
                                       }
                                     },
+                                    onAction: (action) =>
+                                        _cubit.runAction(occ.id, action),
                                   ),
                                 ),
                             ],
@@ -122,6 +185,121 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
           },
         ),
       ),
+    );
+  }
+
+  Future<void> _showManualAssignDialog(
+    BuildContext context,
+    String buildingId,
+  ) async {
+    await _cubit.loadManualAssignOptions();
+    if (!context.mounted) return;
+    final rooms = _cubit.state.rooms;
+    final users = _cubit.state.users;
+    if (rooms.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Belum ada kamar berstatus tersedia pada gedung ini.'),
+        ),
+      );
+      return;
+    }
+
+    String selectedRoomId = rooms.first.id;
+    String? selectedUserId = users.isNotEmpty ? users.first.id : null;
+    final now = DateTime.now();
+    final startCtrl = TextEditingController(
+      text:
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+    );
+    final durationCtrl = TextEditingController(text: '1');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Alokasi Penghuni Manual'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selectedRoomId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Unit Kamar'),
+                items: [
+                  for (final r in rooms)
+                    DropdownMenuItem(
+                      value: r.id,
+                      child: Text(
+                        'Kamar ${r.roomNumber} (${r.roomTypeName}) · Rp ${r.basePrice}',
+                      ),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v != null) selectedRoomId = v;
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedUserId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Penghuni'),
+                items: [
+                  for (final u in users)
+                    DropdownMenuItem(
+                      value: u.id,
+                      child: Text('${u.name} (${u.email})'),
+                    ),
+                ],
+                onChanged: (v) => selectedUserId = v,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: startCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Mulai (YYYY-MM-DD)',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: durationCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Durasi (bulan)',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Simpan Alokasi'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok != true || selectedUserId == null) return;
+    await _cubit.createManualOccupancy(
+      buildingId: buildingId,
+      roomId: selectedRoomId,
+      startDate: startCtrl.text.trim(),
+      durationMonths: int.tryParse(durationCtrl.text.trim()) ?? 1,
+      primaryUserId: selectedUserId!,
     );
   }
 }
@@ -135,42 +313,76 @@ class _StatusFilterBar extends StatelessWidget {
   static const _statuses = <(String?, String)>[
     (null, 'Semua'),
     ('pending_approval', 'Menunggu Persetujuan'),
-    ('pending_payment', 'Menunggu Pembayaran'),
+    ('pending_payment', 'Menunggu Bayar'),
     ('reserved', 'Dipesan'),
     ('active', 'Aktif'),
-    ('completed', 'Selesai'),
+    ('checked_out', 'Selesai'),
     ('cancelled', 'Dibatalkan'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final item in _statuses) ...[
-            KostFilterPill(
-              label: item.$2,
-              selected: selected == item.$1,
-              onTap: () => onSelect(item.$1),
+    final p = context.kost;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final entry in _statuses)
+          InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: () => onSelect(entry.$1),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected == entry.$1 ? p.navActiveBg : p.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: selected == entry.$1 ? p.navActiveBg : p.border,
+                ),
+              ),
+              child: Text(
+                entry.$2,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected == entry.$1 ? p.navActiveFg : p.textSecondary,
+                ),
+              ),
             ),
-            const SizedBox(width: 8),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
 
 class _OccupancyCard extends StatelessWidget {
-  const _OccupancyCard({required this.occupancy, required this.onAction});
+  const _OccupancyCard({
+    required this.occupancy,
+    required this.isStaff,
+    required this.canApprove,
+    required this.canAssign,
+    required this.onOpenRoom,
+    required this.onAction,
+  });
 
   final OccupancyEntity occupancy;
+  final bool isStaff;
+  final bool canApprove;
+  final bool canAssign;
+  final VoidCallback onOpenRoom;
   final ValueChanged<OccupancyTransitionAction> onAction;
 
   @override
   Widget build(BuildContext context) {
     final p = context.kost;
+    final roomLabel = occupancy.roomNumber != null
+        ? 'Kamar ${occupancy.roomNumber}${occupancy.roomTypeName != null ? ' · ${occupancy.roomTypeName}' : ''}'
+        : 'Kamar ${occupancy.roomId.substring(0, occupancy.roomId.length > 8 ? 8 : occupancy.roomId.length)}';
+    final residentLabel =
+        occupancy.residentName ??
+        'ID Penghuni: ${occupancy.primaryUserId.substring(0, occupancy.primaryUserId.length > 8 ? 8 : occupancy.primaryUserId.length)}';
+
     return KostBoardCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,18 +407,22 @@ class _OccupancyCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Periode: ${occupancy.startDate} → ${occupancy.endDate}',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: p.textPrimary,
+                    InkWell(
+                      onTap: onOpenRoom,
+                      child: Text(
+                        roomLabel,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                        ),
                       ),
                     ),
                     Text(
-                      'ID: ${occupancy.id.substring(0, occupancy.id.length > 8 ? 8 : occupancy.id.length)}',
-                      style: TextStyle(fontSize: 11, color: p.textMuted),
+                      '$residentLabel · ${occupancy.startDate} → ${occupancy.endDate}',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: p.textSecondary),
                     ),
                   ],
                 ),
@@ -233,9 +449,9 @@ class _OccupancyCard extends StatelessWidget {
                     style: TextStyle(fontSize: 11, color: p.textMuted),
                   ),
                   Text(
-                    'Tarif disepakati: Rp ${occupancy.agreedPrice}/bln',
+                    'Rp ${occupancy.agreedPrice}/bln',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                       color: p.textPrimary,
@@ -252,17 +468,34 @@ class _OccupancyCard extends StatelessWidget {
   }
 
   List<Widget> _actionsForStatus(String status) {
+    if (!isStaff) {
+      if (status == 'pending_approval' ||
+          status == 'pending_payment' ||
+          status == 'reserved') {
+        return [
+          AppButton(
+            label: 'Batalkan',
+            variant: AppButtonVariant.secondary,
+            onPressed: () => onAction(OccupancyTransitionAction.cancel),
+          ),
+        ];
+      }
+      return const [];
+    }
+
     return switch (status) {
       'pending_approval' => [
-        AppButton(
-          label: 'Setujui',
-          onPressed: () => onAction(OccupancyTransitionAction.approve),
-        ),
-        AppButton(
-          label: 'Tolak',
-          variant: AppButtonVariant.danger,
-          onPressed: () => onAction(OccupancyTransitionAction.reject),
-        ),
+        if (canApprove) ...[
+          AppButton(
+            label: 'Setujui',
+            onPressed: () => onAction(OccupancyTransitionAction.approve),
+          ),
+          AppButton(
+            label: 'Tolak',
+            variant: AppButtonVariant.danger,
+            onPressed: () => onAction(OccupancyTransitionAction.reject),
+          ),
+        ],
       ],
       'pending_payment' => [
         AppButton(
@@ -272,10 +505,11 @@ class _OccupancyCard extends StatelessWidget {
         ),
       ],
       'reserved' => [
-        AppButton(
-          label: 'Check-in',
-          onPressed: () => onAction(OccupancyTransitionAction.checkIn),
-        ),
+        if (canAssign)
+          AppButton(
+            label: 'Check-in',
+            onPressed: () => onAction(OccupancyTransitionAction.checkIn),
+          ),
         AppButton(
           label: 'Batalkan',
           variant: AppButtonVariant.secondary,
@@ -283,10 +517,11 @@ class _OccupancyCard extends StatelessWidget {
         ),
       ],
       'active' => [
-        AppButton(
-          label: 'Check-out',
-          onPressed: () => onAction(OccupancyTransitionAction.checkOut),
-        ),
+        if (canAssign)
+          AppButton(
+            label: 'Check-out',
+            onPressed: () => onAction(OccupancyTransitionAction.checkOut),
+          ),
       ],
       _ => const [],
     };

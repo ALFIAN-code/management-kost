@@ -52,6 +52,13 @@ class _FakeBuildingRepo implements BuildingRepository {
     required String address,
   }) => throw UnimplementedError();
   @override
+  Future<BuildingEntity> updateBuilding({
+    required String id,
+    String? code,
+    String? name,
+    String? address,
+  }) => throw UnimplementedError();
+  @override
   Future<List<BuildingEntity>> getBuildings() async => const [
     BuildingEntity(
       id: 'b1',
