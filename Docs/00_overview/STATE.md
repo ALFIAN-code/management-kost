@@ -3,7 +3,7 @@
 > Ringkasan 1 halaman untuk AI & manusia agar cepat paham konteks tanpa baca semua `docs/`. Update tiap sesi (bagian dari `AGENTS.md:3` checklist). Maks 400 kata.
 
 **Terakhir diupdate:** 2026-11-28
-**Fase:** **Konsolidasi Single Source of Truth PA (`PA/latex/` + `PA/docs/System design/`) & Proposal Siap Compile**
+**Fase:** Development — Sprint 0 (Fondasi): Bagian A repo & git selesai
 **Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 40% Project/kode.
 
 ## Pilar Arsitektur Terpadu (ADR-007, ADR-011)
@@ -41,12 +41,14 @@
 
 1. 🟡 **Fase Naskah (LaTeX):** `PA/latex/` aktif — melengkapi `pages/` prelim & BAB 4–5 saat fase Buku PA (`make proposal-v2` / `make review-pdf` / `make docx` / `make buku`).
 2. ⚪ **Fase Desain Teknis:** Finalisasi spesifikasi kontrak endpoint REST API & skema event bus NestJS.
-3. ⚪ **Fase Implementasi:** Scaffolding basis kode backend baru berbasis NestJS modular & Flutter Web.
+3. 🟡 **Fase Implementasi:** Sprint 0 dimulai: A (repo/git) ✅, B (ADR-015 + revisi ERD + STACK) menunggu ACC, C (scaffolding) belum.
 4. 🟡 **Operasionalisasi:** Menulis panduan deploy repeatable di `Docs/`, memperbaiki letak workflow CI ke root repo, dan mengisi kredensial Midtrans.
 
 
 ## Blocker / Keputusan Pending
 
+- ADR-015 (ORM MikroORM, satu pemilik, Keycloak authN-only, struktur repo, penamaan modul) menunggu ACC.
+- Alur refund + state machine status sewa masih didiskusikan.
 - Judul dipertahankan: **Refactoring Sistem Manajemen Rumah Kost dengan Arsitektur Modular Monolithic Berbasis Kerangka Kerja Scrum** (Studi Kasus: Wisma Amal Gorontalo).
 - Scope Multi-Tenant: Shared-DB with row-level scoping (`building_id`).
 - Scope AI MCP: Read-only query & insight reporting (fase 1).

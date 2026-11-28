@@ -74,17 +74,12 @@ PA-Management-kost/
 │           └── 02-BPMN/               # Alur Proses Bisnis Terisolasi (01–10)
 
 │
-└── Project/                           # KODE
-    ├── docs/                          # Hub Project (pointer backend+fe)
-    ├── backend-wismaamalgorontalo/
-    │   ├── KNOWLEDGE_BASE.md          # sumber, akan di-adopt
-    │   ├── modules_statuses.json      # Room, Resident, Finance, Maintenance, Auth, Inventory...
-    │   ├── Modules/
-    │   └── docs/                      # Docs Backend
-    └── fe_wisma_amal_gorontalo/
-        ├── CLEAN_ARCHITECTURE_GUIDELINE.md
-        ├── lib/ (core, data, domain, presentation)
-        └── docs/                      # Docs Frontend
+└── Project/                           # KODE (build from scratch, Sprint 0)
+    ├── docs/                          # Hub Project (akan di-reset untuk stack baru)
+    ├── backend/                       # (rencana) NestJS modular monolith
+    ├── frontend/                      # (rencana) Flutter Web
+    └── infra/                         # (rencana) docker-compose, realm Keycloak
+_legacy/                               # Project lama Laravel + Flutter, di-gitignore, referensi saja
 ```
 
 ## Alur Data / Flow Modular Dinamis (ADR-008 & ADR-009)

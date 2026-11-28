@@ -4,6 +4,29 @@
 
 ---
 
+## [2026-11-28 17:32] Sprint 0 Bagian A — Rapikan Repo & Pindahkan Project Lama ke `_legacy/`
+**Status:** Selesai
+**Dikerjakan:**
+- Membuat `.gitignore` di root repo untuk mengabaikan `_legacy/`, `.DS_Store`, `__pycache__/`, `.env`, `node_modules/`, `.codebase-memory/`, dan artefak build LaTeX lokal (`PA/latex/tex.log.txt`, `PA/latex/main_progres.pdf`).
+- Meng-commit konsolidasi docs dan system design yang sebelumnya menggantung di branch `latex` serta melepas `.DS_Store` di luar `Project/` dari tracking git.
+- Mengeluarkan 1.516+ file project lama (`Project/backend-wismaamalgorontalo` & `Project/fe_wisma_amal_gorontalo`) serta `Project/*.DS_Store` dari tracking git (`git rm -r --cached`) dan memindahkannya ke `_legacy/` sebagai referensi lokal.
+- Membuat `.cbmignore` di root untuk mengecualikan `_legacy/`, `PA/old-files/`, `PA/latex/build/`, dan `PA/latex/output/`.
+**File yang diubah:**
+- `.gitignore` (baru)
+- `.cbmignore` (baru)
+- `_legacy/backend-wismaamalgorontalo/` & `_legacy/fe_wisma_amal_gorontalo/` (dipindah dari `Project/`)
+**Dokumen yang diupdate:**
+- `Docs/00_overview/ARCHITECTURE.md`
+- `Docs/00_overview/STATE.md`
+- `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Menunggu ACC user untuk draft ADR-015 dan jawaban diskusi alur refund + state machine status sewa.
+- Lanjut ke Sprint 0 Bagian B (tulis ADR-015/016, revisi ERD, tulis ulang `STACK.md`/`ARCHITECTURE.md`/`API_STYLE.md`, reset `Project/docs/`), lalu Bagian C (scaffolding NestJS, Flutter Web, Docker Compose).
+**Catatan/masalah:**
+- `AGENTS.md` dan `Docs/00_overview/STACK.md` masih menyebut path dan stack lama (Laravel/MySQL); akan diperbarui pada Sprint 0 Bagian B.
+
+---
+
 ## [2026-11-28 17:12] Pembersihan Artefak Draft & Sinkronisasi `PA/docs/System design/` Pra-Development
 **Status:** Selesai
 **Dikerjakan:**
