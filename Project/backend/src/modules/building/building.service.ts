@@ -239,7 +239,11 @@ export class BuildingService implements BuildingQueryPort {
       throw new NotFoundException('Pengaturan gedung tidak ditemukan');
     }
 
-    Object.assign(settings, dto);
+    for (const [key, value] of Object.entries(dto)) {
+      if (value !== undefined) {
+        (settings as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
     await this.em.flush();
     return settings;
   }

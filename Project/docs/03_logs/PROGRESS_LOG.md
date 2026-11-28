@@ -2,6 +2,24 @@
 
 ---
 
+## [2026-11-28 18:52] Unit Test Lengkap Backend & Frontend, Uji Live E2E API, & QA UI Browser Sprint 1
+
+**Status:** Selesai
+**Dikerjakan:**
+- Memperluas cakupan unit test backend menjadi **11 suite (49 test)** dan unit/widget test frontend menjadi **21 test**.
+- Menjalankan stack live (`kost-postgres` `:5432`, `kost-keycloak` `:8080`, backend `:3001`, web `:8081`), menerapkan migrasi MikroORM #1–#2, dan memverifikasi 8 skenario E2E API (termasuk isolasi multi-tenant dan Skenario E tanpa Finance).
+- Memperbaiki bug live (`tsconfig.build.json`, `BuildingService.updateSettings`, `usePathUrlStrategy()`, auth redirect guard di `main.dart`/`app_router.dart`/`app_shell_scaffold.dart`/`login_page.dart`, `DropdownButtonFormField.isExpanded`).
+- Memverifikasi login SSO Keycloak PKCE, Building Switcher (`GDG-A` <-> `GDG-B`), dan seluruh 8 halaman UI Flutter Web secara langsung di browser tanpa console/HTTP error.
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjut ke Sprint 2: Modul `finance` (`invoices`, `payments`, `fines`, `expenses`, `refund_requests`, Two-Phase DP, Midtrans SNAP & webhook idempoten).
+**Catatan/masalah:**
+- Backend 11/11 suite (49/49 test) lulus; Frontend `flutter analyze` 0 issue & 21/21 test lulus.
+
+---
+
 ## [2026-11-28 18:29] Sprint 1B — Implementasi Frontend Flutter Web 4 Modul Core, Building Switcher, & Dashboard F07
 
 **Status:** Selesai

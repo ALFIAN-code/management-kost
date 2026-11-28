@@ -1,9 +1,39 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type { AuthenticatedUser } from '../../gateway/ports/query-gateway.port';
 import { BuildingService } from './building.service';
-import { BuildingSettingEntity } from './entities/building-setting.entity';
+import {
+  BookingPolicy,
+  BuildingSettingEntity,
+} from './entities/building-setting.entity';
 import { BuildingEntity } from './entities/building.entity';
 
 describe('BuildingService', () => {
+  const buildingA = '11111111-1111-4111-8111-111111111111';
+  const buildingB = '22222222-2222-4222-8222-222222222222';
+
+  const ownerUser: AuthenticatedUser = {
+    id: 'u-owner',
+    keycloakSub: 'sub-owner',
+    email: 'owner@kost.local',
+    name: 'Owner',
+    isOwner: true,
+    roles: [{ roleName: 'owner', buildingId: null }],
+    accessibleBuildingIds: [],
+  };
+  const adminUser: AuthenticatedUser = {
+    id: 'u-admin',
+    keycloakSub: 'sub-admin',
+    email: 'admin@kost.local',
+    name: 'Admin',
+    isOwner: false,
+    roles: [{ roleName: 'admin', buildingId: buildingA }],
+    accessibleBuildingIds: [buildingA],
+  };
+
   function createService() {
     const persistChain = { flush: jest.fn().mockResolvedValue(undefined) };
     const em: Record<string, jest.Mock> = {
@@ -16,6 +46,7 @@ describe('BuildingService', () => {
       })),
       persist: jest.fn().mockReturnValue(persistChain),
       flush: jest.fn().mockResolvedValue(undefined),
+      removeAndFlush: jest.fn().mockResolvedValue(undefined),
       transactional: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
         cb(em),
       ),
@@ -41,7 +72,7 @@ describe('BuildingService', () => {
     );
   });
 
-  it('menolak kode gedung duplikat dengan HTTP 422', async () => {
+  it('menolak kode gedung duplikat saat create & update dengan HTTP 422', async () => {
     const { service, em } = createService();
     em.findOne.mockResolvedValue({ id: 'existing' });
 
@@ -52,11 +83,50 @@ describe('BuildingService', () => {
         address: 'Alamat',
       }),
     ).rejects.toThrow(UnprocessableEntityException);
+
+    em.findOne
+      .mockResolvedValueOnce({ id: buildingA, code: 'GDG-A' })
+      .mockResolvedValueOnce({ id: buildingB, code: 'GDG-B' });
+
+    await expect(
+      service.updateBuilding(buildingA, { code: 'GDG-B' }),
+    ).rejects.toThrow(UnprocessableEntityException);
   });
 
-  it('mengembalikan 6 flag modul opsional pada getModuleFlags', async () => {
+  it('listBuildings menyaring gedung berdasarkan akses Owner vs non-owner', async () => {
     const { service, em } = createService();
-    em.findOne.mockResolvedValue({
+    em.find.mockResolvedValue([{ id: buildingA }]);
+
+    await service.listBuildings(ownerUser);
+    expect(em.find).toHaveBeenCalledWith(BuildingEntity, {}, expect.anything());
+
+    await service.listBuildings(adminUser);
+    expect(em.find).toHaveBeenCalledWith(
+      BuildingEntity,
+      { id: { $in: [buildingA] } },
+      expect.anything(),
+    );
+  });
+
+  it('getBuildingById menolak non-owner tanpa akses (403) dan melempar 404 bila hilang', async () => {
+    const { service, em } = createService();
+
+    await expect(
+      service.getBuildingById(buildingB, adminUser),
+    ).rejects.toThrow(ForbiddenException);
+
+    em.findOne.mockResolvedValue(null);
+    await expect(
+      service.getBuildingById(buildingB, ownerUser),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('mengembalikan 6 flag modul, getBuildingPolicy, dan memperbarui settings', async () => {
+    const { service, em } = createService();
+    const setting = Object.assign(new BuildingSettingEntity(), {
+      id: 'set-1',
+      bookingPolicy: BookingPolicy.SELF_SERVICE_APPROVAL,
+      minRentalMonths: 3,
       isFinanceActive: false,
       isMaintenanceActive: true,
       isInventoryActive: true,
@@ -64,8 +134,9 @@ describe('BuildingService', () => {
       isNotificationActive: false,
       isAiActive: true,
     });
+    em.findOne.mockResolvedValue(setting);
 
-    const flags = await service.getModuleFlags('b-1');
+    const flags = await service.getModuleFlags(buildingA);
     expect(flags).toEqual({
       finance: false,
       maintenance: true,
@@ -73,6 +144,35 @@ describe('BuildingService', () => {
       guest: false,
       notification: false,
       ai: true,
+    });
+
+    const policy = await service.getBuildingPolicy(buildingA);
+    expect(policy?.minRentalMonths).toBe(3);
+
+    const updated = await service.updateSettings(buildingA, {
+      minRentalMonths: 6,
+      isFinanceActive: true,
+    });
+    expect(updated.minRentalMonths).toBe(6);
+    expect(updated.isFinanceActive).toBe(true);
+  });
+
+  it('handleRoomCountChanged menyinkronkan totalRooms dan deleteBuilding menghapus gedung', async () => {
+    const { service, em } = createService();
+    const building = Object.assign(new BuildingEntity(), {
+      id: buildingA,
+      totalRooms: 0,
+    });
+    em.findOne.mockResolvedValue(building);
+
+    await service.handleRoomCountChanged({
+      buildingId: buildingA,
+      totalRooms: 8,
+    });
+    expect(building.totalRooms).toBe(8);
+
+    await expect(service.deleteBuilding(buildingA)).resolves.toEqual({
+      deleted: true,
     });
   });
 });

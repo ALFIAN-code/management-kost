@@ -1,11 +1,16 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DOMAIN_EVENTS } from '../../gateway/events/domain-events';
 import {
   type AuthQueryPort,
   type AuthenticatedUser,
   type BuildingQueryPort,
   type RoomQueryPort,
 } from '../../gateway/ports/query-gateway.port';
+import { OccupancyMemberEntity } from './entities/occupancy-member.entity';
 import { OccupancyEntity, OccupancyStatus } from './entities/occupancy.entity';
 import { LeaseService } from './lease.service';
 
@@ -21,12 +26,21 @@ describe('LeaseService', () => {
     roles: [{ roleName: 'resident', buildingId }],
     accessibleBuildingIds: [buildingId],
   };
+  const otherResident: AuthenticatedUser = {
+    ...resident,
+    id: 'user-res-2',
+    email: 'other@kost.local',
+  };
 
   function createService(overrides?: {
     isFinanceActive?: boolean;
     minRentalMonths?: number;
     bookingPolicy?: string;
+    bookingFeeMode?: string;
+    physicalStatus?: string;
+    capacity?: number;
     overlappingCount?: number;
+    permissions?: string[];
   }) {
     const persistChain = { flush: jest.fn().mockResolvedValue(undefined) };
     const overlapping = Array.from(
@@ -54,7 +68,9 @@ describe('LeaseService', () => {
     const authPort: AuthQueryPort = {
       findOrCreateFromKeycloak: jest.fn(),
       hasBuildingAccess: jest.fn().mockResolvedValue(true),
-      getUserPermissions: jest.fn().mockResolvedValue(['room:read']),
+      getUserPermissions: jest
+        .fn()
+        .mockResolvedValue(overrides?.permissions ?? ['room:read']),
       getUsersSummaryByIds: jest.fn().mockResolvedValue({
         'user-res-1': {
           id: 'user-res-1',
@@ -72,7 +88,7 @@ describe('LeaseService', () => {
         buildingId,
         bookingPolicy: overrides?.bookingPolicy ?? 'SELF_SERVICE_INSTANT',
         minRentalMonths: overrides?.minRentalMonths ?? 1,
-        bookingFeeMode: 'FIXED_DP',
+        bookingFeeMode: overrides?.bookingFeeMode ?? 'FIXED_DP',
         dpAmount: '250000.00',
         dpExpiryHours: 24,
         settlementLeadDays: 3,
@@ -90,8 +106,8 @@ describe('LeaseService', () => {
         buildingId,
         roomNumber: 'A101',
         floor: 1,
-        capacity: 1,
-        physicalStatus: 'available',
+        capacity: overrides?.capacity ?? 1,
+        physicalStatus: overrides?.physicalStatus ?? 'available',
         basePrice: '1500000.00',
         roomTypeName: 'Deluxe AC',
       }),
@@ -101,8 +117,8 @@ describe('LeaseService', () => {
           buildingId,
           roomNumber: 'A101',
           floor: 1,
-          capacity: 1,
-          physicalStatus: 'available',
+          capacity: overrides?.capacity ?? 1,
+          physicalStatus: overrides?.physicalStatus ?? 'available',
           basePrice: '1500000.00',
           roomTypeName: 'Deluxe AC',
         },
@@ -122,6 +138,30 @@ describe('LeaseService', () => {
     };
   }
 
+  it('menolak booking kamar berstatus under_maintenance dengan HTTP 422', async () => {
+    const { service } = createService({ physicalStatus: 'under_maintenance' });
+
+    await expect(
+      service.createOccupancy(
+        buildingId,
+        { roomId, startDate: '2026-12-01', durationMonths: 1 },
+        resident,
+      ),
+    ).rejects.toThrow(UnprocessableEntityException);
+  });
+
+  it('menolak resident pada kebijakan ADMIN_ASSIGN_ONLY dengan HTTP 403', async () => {
+    const { service } = createService({ bookingPolicy: 'ADMIN_ASSIGN_ONLY' });
+
+    await expect(
+      service.createOccupancy(
+        buildingId,
+        { roomId, startDate: '2026-12-01', durationMonths: 1 },
+        resident,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
   it('menolak durasi di bawah min_rental_months gedung dengan HTTP 422', async () => {
     const { service } = createService({ minRentalMonths: 3 });
 
@@ -135,7 +175,7 @@ describe('LeaseService', () => {
   });
 
   it('menolak booking bentrok (advisory lock + pessimistic write) dengan HTTP 422', async () => {
-    const { service, em } = createService({ overlappingCount: 1 });
+    const { service, em } = createService({ overlappingCount: 1, capacity: 1 });
 
     await expect(
       service.createOccupancy(
@@ -150,34 +190,110 @@ describe('LeaseService', () => {
     );
   });
 
-  it('Skenario E: saat Finance nonaktif, booking langsung berstatus reserved tanpa pending_payment', async () => {
-    const { service } = createService({
-      isFinanceActive: false,
-      bookingPolicy: 'SELF_SERVICE_INSTANT',
+  it('mengizinkan slot ke-2 pada kamar multi-bed (capacity: 2)', async () => {
+    const { service, em } = createService({
+      overlappingCount: 1,
+      capacity: 2,
+      bookingPolicy: 'SELF_SERVICE_APPROVAL',
     });
 
     const created = await service.createOccupancy(
       buildingId,
-      { roomId, startDate: '2026-12-01', durationMonths: 2 },
+      { roomId, startDate: '2026-12-01', durationMonths: 1 },
       resident,
     );
 
-    expect(created.status).toBe(OccupancyStatus.RESERVED);
-    expect(created.endDate).toBe('2027-02-01');
+    expect(created.status).toBe(OccupancyStatus.PENDING_APPROVAL);
+    expect(em.create).toHaveBeenCalledWith(
+      OccupancyMemberEntity,
+      expect.objectContaining({ slotNumber: 2 }),
+    );
   });
 
-  it('menolak pembatalan saat status sudah active dengan HTTP 422', async () => {
-    const { service, em } = createService();
-    em.findOne.mockResolvedValue(
-      Object.assign(new OccupancyEntity(), {
-        id: 'occ-1',
-        buildingId,
-        roomId,
-        primaryUserId: resident.id,
-        status: OccupancyStatus.ACTIVE,
-      }),
+  it('mode Finance aktif + SELF_SERVICE_INSTANT menghasilkan pending_payment; Skenario E menghasilkan reserved', async () => {
+    const withFinance = createService({
+      isFinanceActive: true,
+      bookingPolicy: 'SELF_SERVICE_INSTANT',
+    });
+    const occ1 = await withFinance.service.createOccupancy(
+      buildingId,
+      { roomId, startDate: '2026-12-01', durationMonths: 2 },
+      resident,
+    );
+    expect(occ1.status).toBe(OccupancyStatus.PENDING_PAYMENT);
+
+    const noFinance = createService({
+      isFinanceActive: false,
+      bookingPolicy: 'SELF_SERVICE_INSTANT',
+    });
+    const occ2 = await noFinance.service.createOccupancy(
+      buildingId,
+      { roomId, startDate: '2026-12-01', durationMonths: 2 },
+      resident,
+    );
+    expect(occ2.status).toBe(OccupancyStatus.RESERVED);
+    expect(occ2.endDate).toBe('2027-02-01');
+  });
+
+  it('transisi state machine: approve -> markPaid -> checkIn -> checkOut berjalan lengkap', async () => {
+    const { service, em } = createService({ isFinanceActive: true });
+    const occ = Object.assign(new OccupancyEntity(), {
+      id: 'occ-1',
+      buildingId,
+      roomId,
+      primaryUserId: resident.id,
+      status: OccupancyStatus.PENDING_APPROVAL,
+    });
+    const member = Object.assign(new OccupancyMemberEntity(), {
+      id: 'm-1',
+      userId: resident.id,
+    });
+
+    em.findOne.mockImplementation(async (entity: unknown) => {
+      if (entity === OccupancyEntity) return occ;
+      if (entity === OccupancyMemberEntity) return member;
+      return null;
+    });
+    em.find.mockResolvedValue([member]);
+
+    await service.approveOccupancy(buildingId, 'occ-1');
+    expect(occ.status).toBe(OccupancyStatus.PENDING_PAYMENT);
+
+    await service.markPaid(buildingId, 'occ-1');
+    expect(occ.status).toBe(OccupancyStatus.RESERVED);
+
+    await service.checkIn(buildingId, 'occ-1');
+    expect(occ.status).toBe(OccupancyStatus.ACTIVE);
+    expect(member.checkInAt).toBeInstanceOf(Date);
+
+    await service.checkOut(buildingId, 'occ-1');
+    expect(occ.status).toBe(OccupancyStatus.COMPLETED);
+    expect(member.checkOutAt).toBeInstanceOf(Date);
+  });
+
+  it('cancel: sukses dari reserved + emit event; tolak dari active (422) & user lain (403)', async () => {
+    const { service, em, eventEmitter } = createService();
+    const occ = Object.assign(new OccupancyEntity(), {
+      id: 'occ-1',
+      buildingId,
+      roomId,
+      primaryUserId: resident.id,
+      status: OccupancyStatus.RESERVED,
+    });
+    em.findOne.mockResolvedValue(occ);
+
+    await expect(
+      service.cancel(buildingId, 'occ-1', otherResident),
+    ).rejects.toThrow(ForbiddenException);
+
+    await service.cancel(buildingId, 'occ-1', resident);
+    expect(occ.status).toBe(OccupancyStatus.CANCELLED);
+    expect(eventEmitter.emit).toHaveBeenCalledWith(
+      DOMAIN_EVENTS.OCCUPANCY_CANCELLED,
+      expect.objectContaining({ occupancyId: 'occ-1' }),
     );
 
+    occ.status = OccupancyStatus.ACTIVE;
     await expect(service.cancel(buildingId, 'occ-1', resident)).rejects.toThrow(
       UnprocessableEntityException,
     );

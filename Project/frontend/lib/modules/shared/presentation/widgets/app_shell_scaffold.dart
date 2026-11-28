@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../auth/domain/entities/auth_user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../building/domain/entities/building.dart';
 import '../../../building/presentation/cubit/building_context_cubit.dart';
 import 'app_button.dart';
@@ -28,6 +29,14 @@ class AppShellScaffold extends StatelessWidget {
     final authState = context.watch<AuthBloc>().state;
     final user = authState.user;
     if (user == null) {
+      if (authState.status == AuthStatus.unauthenticated ||
+          authState.status == AuthStatus.failure) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted && Router.maybeOf(context) != null) {
+            context.router.replaceAll([const LoginRoute()]);
+          }
+        });
+      }
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 

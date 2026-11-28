@@ -424,10 +424,15 @@ class _LabeledDropdown extends StatelessWidget {
     return SizedBox(
       width: 240,
       child: DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: value,
         decoration: InputDecoration(labelText: label),
         items: [
-          for (final i in items) DropdownMenuItem(value: i, child: Text(i)),
+          for (final i in items)
+            DropdownMenuItem(
+              value: i,
+              child: Text(i, overflow: TextOverflow.ellipsis),
+            ),
         ],
         onChanged: (v) {
           if (v != null) onChanged(v);

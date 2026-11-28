@@ -29,6 +29,13 @@ class LoginPage extends StatelessWidget {
                   }
                 },
                 builder: (context, state) {
+                  if (state.status == AuthStatus.authenticated) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (context.mounted && Router.maybeOf(context) != null) {
+                        context.router.replaceAll([const DashboardHomeRoute()]);
+                      }
+                    });
+                  }
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,

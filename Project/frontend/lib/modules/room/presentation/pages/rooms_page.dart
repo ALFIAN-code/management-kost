@@ -182,6 +182,7 @@ class _RoomsPageState extends State<RoomsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: selectedTypeId,
                 decoration: const InputDecoration(labelText: 'Tipe Kamar'),
                 items: [

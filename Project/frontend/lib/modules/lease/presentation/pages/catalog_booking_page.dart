@@ -216,13 +216,17 @@ class _BuildingCatalogPicker extends StatelessWidget {
             SizedBox(
               width: 320,
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: selected?.id ?? buildings.first.id,
                 decoration: const InputDecoration(labelText: 'Pilih Gedung'),
                 items: [
                   for (final b in buildings)
                     DropdownMenuItem(
                       value: b.id,
-                      child: Text('${b.code} — ${b.name}'),
+                      child: Text(
+                        '${b.code} — ${b.name}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: (id) {

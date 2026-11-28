@@ -16,9 +16,9 @@ part 'app_router.gr.dart';
 class AppRouter extends RootStackRouter {
   @override
   List<AutoRoute> get routes => [
-    AutoRoute(page: LoginRoute.page, path: '/login', initial: true),
+    AutoRoute(page: LoginRoute.page, path: '/login'),
     AutoRoute(page: OidcCallbackRoute.page, path: '/auth/callback'),
-    AutoRoute(page: DashboardHomeRoute.page, path: '/'),
+    AutoRoute(page: DashboardHomeRoute.page, path: '/', initial: true),
     AutoRoute(page: BuildingsRoute.page, path: '/buildings'),
     AutoRoute(page: RoomsRoute.page, path: '/rooms'),
     AutoRoute(page: OccupanciesRoute.page, path: '/occupancies'),

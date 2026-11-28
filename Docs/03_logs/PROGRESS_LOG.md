@@ -4,6 +4,26 @@
 
 ---
 
+## [2026-11-28 18:52] Unit Test Lengkap Backend & Frontend, Uji Live E2E API, & QA UI Browser Sprint 1
+**Status:** Selesai
+**Dikerjakan:**
+- **Backend Unit Tests (11 suite, 49 test):** Menambah `permission.guard.spec.ts` (5 test), `jwt-auth.guard.spec.ts` (3 test), serta memperluas `auth.service.spec.ts`, `building.service.spec.ts`, `room.service.spec.ts`, dan `lease.service.spec.ts`.
+- **Frontend Unit & Widget Tests (21 test):** Menambah `core_and_models_test.dart`, `cubits_test.dart`, dan `pages_widget_test.dart` di `Project/frontend/test/`.
+- **Bugfix Live Testing:** Memperbaiki `tsconfig.build.json` (`exclude` `jest.config.ts`), `BuildingService.updateSettings` (menghindari overwrite field `undefined` menjadi `NULL`), `DropdownButtonFormField` `isExpanded: true`, serta mengaktifkan `usePathUrlStrategy()` dan auth redirect guard (`/login` <-> `/auth/callback` <-> `/`) di `main.dart`, `app_router.dart`, `app_shell_scaffold.dart`, dan `login_page.dart`.
+- **Live Infra, E2E API & Browser UI QA:** Menjalankan `kost-postgres` + `kost-keycloak` + backend `:3001` + web `:8081`; memverifikasi migrasi MikroORM #1–#2, 8 skenario API E2E (termasuk multi-tenant & Skenario E), login SSO Keycloak PKCE, Building Switcher (`GDG-A` <-> `GDG-B`), dan menangkap 9 screenshot seluruh halaman UI tanpa console/HTTP error.
+**File yang diubah:**
+- `Project/backend/{tsconfig.build.json,src/modules/building/building.service.ts,src/**/*.spec.ts}`
+- `Project/frontend/{pubspec.yaml,lib/main.dart,lib/core/router/app_router.dart,lib/modules/**,test/*.dart}`
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Masuk Sprint 2: Modul `finance` (`invoices`, `payments`, `fines`, `expenses`, `refund_requests`, Two-Phase DP, Midtrans SNAP & webhook idempoten).
+**Catatan/masalah:**
+- Backend `npm run build && npm run lint && npm test` lulus (11/11 suite, 49/49 test). Frontend `flutter analyze` 0 issue, `flutter test` lulus (21/21 test). Backend & web dev QA tetap aktif lokal di `:3001` & `:8081`.
+
+---
+
 ## [2026-11-28 18:29] Sprint 1B — Implementasi Frontend Flutter Web 4 Modul Core, Building Switcher, & Dashboard F07
 **Status:** Selesai
 **Dikerjakan:**

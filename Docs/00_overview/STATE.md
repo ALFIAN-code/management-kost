@@ -3,7 +3,7 @@
 > Ringkasan 1 halaman untuk AI & manusia agar cepat paham konteks tanpa baca semua `docs/`. Update tiap sesi (bagian dari `AGENTS.md:3` checklist). Maks 400 kata.
 
 **Terakhir diupdate:** 2026-11-28
-**Fase:** Development — Sprint 1 (A & B: Backend & Frontend 4 Modul Core) selesai; siap uji coba live end-to-end sebelum Sprint 2
+**Fase:** Development — Sprint 1 (A & B: Backend & Frontend 4 Modul Core) selesai & terverifikasi unit test + live E2E + browser UI QA; siap masuk Sprint 2 (`finance` + Midtrans)
 **Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 48% Project/kode baru (*from scratch*, Sprint 0 & Sprint 1 Core BE+FE selesai).
 
 ## Pilar Arsitektur Terpadu (ADR-007, ADR-011, ADR-015, ADR-016)
@@ -41,7 +41,7 @@
 
 1. 🟡 **Fase Naskah (LaTeX):** `PA/latex/` aktif — melengkapi `pages/` prelim & BAB 4–5 saat fase Buku PA (`make proposal-v2` / `make review-pdf` / `make docx` / `make buku`).
 2. ⚪ **Fase Desain Teknis:** Finalisasi spesifikasi kontrak endpoint REST API & skema event bus NestJS.
-3. 🟡 **Fase Implementasi:** Sprint 0 ✅; Sprint 1 (A Backend 4 Modul Core ✅, B Frontend Flutter Web 4 Modul Core + Building Switcher + Dashboard F07 ✅); siap uji coba live end-to-end lalu masuk Sprint 2 (Finance & Midtrans).
+3. 🟡 **Fase Implementasi:** Sprint 0 ✅; Sprint 1 (A Backend 4 Modul Core ✅, B Frontend Flutter Web 4 Modul Core + Building Switcher + Dashboard F07 ✅, Live E2E & UI QA ✅); berikutnya Sprint 2 (Finance & Midtrans).
 4. 🟡 **Operasionalisasi:** Menulis panduan deploy repeatable di `Docs/`, memperbaiki letak workflow CI ke root repo, dan mengisi kredensial Midtrans.
 
 

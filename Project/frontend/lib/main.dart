@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import 'modules/building/presentation/cubit/building_context_cubit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  usePathUrlStrategy();
   configureDependencies();
   runApp(KostManagementApp());
 }
@@ -21,10 +23,19 @@ class KostManagementApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isOidcCallback =
+        Uri.base.path == '/auth/callback' &&
+        Uri.base.queryParameters.containsKey('code');
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => sl<AuthBloc>()..add(const AuthSessionChecked()),
+          create: (_) {
+            final bloc = sl<AuthBloc>();
+            if (!isOidcCallback) {
+              bloc.add(const AuthSessionChecked());
+            }
+            return bloc;
+          },
         ),
         BlocProvider(create: (_) => sl<BuildingContextCubit>()),
       ],
@@ -36,6 +47,7 @@ class KostManagementApp extends StatelessWidget {
             buildingCubit.loadBuildings();
           } else if (state.status == AuthStatus.unauthenticated) {
             buildingCubit.clear();
+            _appRouter.replaceAll([const LoginRoute()]);
           }
         },
         child: MaterialApp.router(

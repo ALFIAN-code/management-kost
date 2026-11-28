@@ -252,6 +252,7 @@ class _RbacPageState extends State<RbacPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: roleId,
                 decoration: const InputDecoration(labelText: 'Role'),
                 items: [
@@ -264,6 +265,7 @@ class _RbacPageState extends State<RbacPage> {
               ),
               const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: buildingId,
                 decoration: const InputDecoration(labelText: 'Gedung'),
                 items: [
@@ -341,6 +343,7 @@ class _RbacPageState extends State<RbacPage> {
               ),
               const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: roleId,
                 decoration: const InputDecoration(labelText: 'Role'),
                 items: [
@@ -353,6 +356,7 @@ class _RbacPageState extends State<RbacPage> {
               ),
               const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: buildingId,
                 decoration: const InputDecoration(
                   labelText: 'Gedung Penugasan',
