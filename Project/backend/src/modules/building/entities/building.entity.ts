@@ -1,4 +1,4 @@
-import { Entity, Property, Unique } from '@mikro-orm/core';
+import { Entity, Opt, Property, Unique } from '@mikro-orm/core';
 import { BaseTimestampEntity } from '../../../common/entities/base-timestamp.entity';
 
 @Entity({ tableName: 'buildings' })
@@ -14,5 +14,5 @@ export class BuildingEntity extends BaseTimestampEntity {
   address!: string;
 
   @Property({ type: 'int', default: 0, fieldName: 'total_rooms' })
-  totalRooms = 0;
+  totalRooms: number & Opt = 0;
 }

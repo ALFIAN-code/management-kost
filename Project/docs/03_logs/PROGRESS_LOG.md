@@ -2,6 +2,23 @@
 
 ---
 
+## [2026-11-28 18:18] Sprint 1A — Implementasi Backend 4 Modul Core (`auth`, `building`, `room`, `lease`) & Dashboard F07
+
+**Status:** Selesai
+**Dikerjakan:**
+- Menyelesaikan seluruh backend 4 modul Core (`auth`, `building`, `room`, `lease`) + `GET /occupancy-dashboard` (F07) + `Migration20261128000002_InitRoomLeaseAndPermissions.ts` (seed 29 permissions granular & role mapping bawaan).
+- Menjaga enkapsulasi ketat: 0 cross-module entity import, 0 FK fisik lintas modul, komunikasi lewat `QueryGateway` ports dan `EventEmitter2`.
+- Menambah unit test untuk `auth`, `building`, `room`, dan `lease` (termasuk uji Skenario E tanpa Finance, anti-bentrok pessimistic lock, dan validasi `min_rental_months`).
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Sprint 1B: Frontend Flutter Web untuk 4 Modul Core + Building Switcher + Dashboard F07.
+**Catatan/masalah:**
+- Build, lint, dan 9/9 test suite (24/24 test) lulus.
+
+---
+
 ## [2026-11-28 18:09] Sprint 0 Bagian C — Scaffolding Infra, Backend NestJS/MikroORM, & Frontend Flutter Web
 
 **Status:** Selesai

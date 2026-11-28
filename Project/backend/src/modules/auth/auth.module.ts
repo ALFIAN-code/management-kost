@@ -1,5 +1,5 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { AUTH_QUERY_PORT } from '../../gateway/ports/query-gateway.port';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -9,7 +9,10 @@ import { RoleEntity } from './entities/role.entity';
 import { UserProfileEntity } from './entities/user-profile.entity';
 import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
+import { KeycloakAdminService } from './keycloak-admin.service';
+import { RbacController } from './rbac.controller';
 
+@Global()
 @Module({
   imports: [
     MikroOrmModule.forFeature([
@@ -21,8 +24,9 @@ import { UserEntity } from './entities/user.entity';
       RolePermissionEntity,
     ]),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, RbacController],
   providers: [
+    KeycloakAdminService,
     AuthService,
     {
       provide: AUTH_QUERY_PORT,

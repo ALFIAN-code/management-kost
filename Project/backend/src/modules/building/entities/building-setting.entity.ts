@@ -1,4 +1,4 @@
-import { Entity, Enum, OneToOne, Property } from '@mikro-orm/core';
+import { Entity, Enum, OneToOne, Opt, Property } from '@mikro-orm/core';
 import { BaseTimestampEntity } from '../../../common/entities/base-timestamp.entity';
 import { BuildingEntity } from './building.entity';
 
@@ -39,17 +39,17 @@ export class BuildingSettingEntity extends BaseTimestampEntity {
     default: BookingPolicy.SELF_SERVICE_APPROVAL,
     fieldName: 'booking_policy',
   })
-  bookingPolicy: BookingPolicy = BookingPolicy.SELF_SERVICE_APPROVAL;
+  bookingPolicy: BookingPolicy & Opt = BookingPolicy.SELF_SERVICE_APPROVAL;
 
   @Property({ type: 'int', default: 1, fieldName: 'min_rental_months' })
-  minRentalMonths = 1;
+  minRentalMonths: number & Opt = 1;
 
   @Enum({
     items: () => BookingFeeMode,
     default: BookingFeeMode.FULL_MONTH,
     fieldName: 'booking_fee_mode',
   })
-  bookingFeeMode: BookingFeeMode = BookingFeeMode.FULL_MONTH;
+  bookingFeeMode: BookingFeeMode & Opt = BookingFeeMode.FULL_MONTH;
 
   @Property({
     type: 'numeric',
@@ -58,23 +58,24 @@ export class BuildingSettingEntity extends BaseTimestampEntity {
     default: '0.00',
     fieldName: 'dp_amount',
   })
-  dpAmount = '0.00';
+  dpAmount: string & Opt = '0.00';
 
   @Property({ type: 'int', default: 24, fieldName: 'dp_expiry_hours' })
-  dpExpiryHours = 24;
+  dpExpiryHours: number & Opt = 24;
 
   @Property({ type: 'int', default: 3, fieldName: 'settlement_lead_days' })
-  settlementLeadDays = 3;
+  settlementLeadDays: number & Opt = 3;
 
   @Property({ type: 'int', default: 14, fieldName: 'cancellation_grace_days' })
-  cancellationGraceDays = 14;
+  cancellationGraceDays: number & Opt = 14;
 
   @Enum({
     items: () => CancellationFeeType,
     default: CancellationFeeType.PERCENTAGE,
     fieldName: 'cancellation_fee_type',
   })
-  cancellationFeeType: CancellationFeeType = CancellationFeeType.PERCENTAGE;
+  cancellationFeeType: CancellationFeeType & Opt =
+    CancellationFeeType.PERCENTAGE;
 
   @Property({
     type: 'numeric',
@@ -83,45 +84,45 @@ export class BuildingSettingEntity extends BaseTimestampEntity {
     default: '0.00',
     fieldName: 'cancellation_fee_value',
   })
-  cancellationFeeValue = '0.00';
+  cancellationFeeValue: string & Opt = '0.00';
 
   @Enum({
     items: () => LateCancellationPolicy,
     default: LateCancellationPolicy.FORFEIT,
     fieldName: 'late_cancellation_policy',
   })
-  lateCancellationPolicy: LateCancellationPolicy =
+  lateCancellationPolicy: LateCancellationPolicy & Opt =
     LateCancellationPolicy.FORFEIT;
 
   @Property({ type: 'boolean', default: true, fieldName: 'is_finance_active' })
-  isFinanceActive = true;
+  isFinanceActive: boolean & Opt = true;
 
   @Property({
     type: 'boolean',
     default: true,
     fieldName: 'is_maintenance_active',
   })
-  isMaintenanceActive = true;
+  isMaintenanceActive: boolean & Opt = true;
 
   @Property({ type: 'boolean', default: true, fieldName: 'is_guest_active' })
-  isGuestActive = true;
+  isGuestActive: boolean & Opt = true;
 
   @Property({
     type: 'boolean',
     default: true,
     fieldName: 'is_inventory_active',
   })
-  isInventoryActive = true;
+  isInventoryActive: boolean & Opt = true;
 
   @Property({
     type: 'boolean',
     default: true,
     fieldName: 'is_notification_active',
   })
-  isNotificationActive = true;
+  isNotificationActive: boolean & Opt = true;
 
   @Property({ type: 'boolean', default: true, fieldName: 'is_ai_active' })
-  isAiActive = true;
+  isAiActive: boolean & Opt = true;
 
   @Property({ type: 'time', nullable: true, fieldName: 'curfew_time' })
   curfewTime?: string | null;
@@ -133,12 +134,12 @@ export class BuildingSettingEntity extends BaseTimestampEntity {
     default: '0.00',
     fieldName: 'fine_daily_rate',
   })
-  fineDailyRate = '0.00';
+  fineDailyRate: string & Opt = '0.00';
 
   @Property({
     type: 'int',
     default: 7,
     fieldName: 'auto_invoice_lead_days',
   })
-  autoInvoiceLeadDays = 7;
+  autoInvoiceLeadDays: number & Opt = 7;
 }

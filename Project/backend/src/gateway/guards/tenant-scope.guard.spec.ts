@@ -78,6 +78,7 @@ describe('TenantScopeGuard', () => {
       findOrCreateFromKeycloak: jest.fn(),
       hasBuildingAccess: jest.fn().mockResolvedValue(true),
       getUserPermissions: jest.fn(),
+      getUsersSummaryByIds: jest.fn(),
     };
     const { req, reflector, ctx } = makeContext(
       { 'x-building-id': buildingA },
@@ -103,6 +104,7 @@ describe('TenantScopeGuard', () => {
       findOrCreateFromKeycloak: jest.fn(),
       hasBuildingAccess: jest.fn().mockResolvedValue(false),
       getUserPermissions: jest.fn(),
+      getUsersSummaryByIds: jest.fn(),
     };
     const { reflector, ctx } = makeContext(
       { 'x-building-id': buildingB },

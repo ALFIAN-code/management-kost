@@ -2,6 +2,7 @@ export const DOMAIN_EVENTS = {
   OCCUPANCY_CREATED: 'occupancy.created',
   OCCUPANCY_APPROVED: 'occupancy.approved',
   OCCUPANCY_CANCELLED: 'occupancy.cancelled',
+  ROOM_COUNT_CHANGED: 'room.count_changed',
   INVOICE_ISSUED: 'invoice.issued',
   INVOICE_PAID: 'invoice.paid',
   REFUND_COMPLETED: 'refund.completed',

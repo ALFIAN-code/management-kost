@@ -4,6 +4,29 @@
 
 ---
 
+## [2026-11-28 18:18] Sprint 1A — Implementasi Backend 4 Modul Core (`auth`, `building`, `room`, `lease`) & Dashboard F07
+**Status:** Selesai
+**Dikerjakan:**
+- Memperluas `src/gateway/` (`DOMAIN_EVENTS.ROOM_COUNT_CHANGED`, `ROOM_QUERY_PORT`, `AuthQueryPort.getUsersSummaryByIds`, `BuildingQueryPort.buildingExists` & `getBuildingPolicy`).
+- **M1 `auth` (F01–F02):** Menambahkan `GET/PATCH /auth/profile`, `GET /permissions`, `GET/POST/PATCH/DELETE /roles`, `GET /users`, `POST/DELETE /users/:id/roles`, `POST /staff` (`KeycloakAdminService`), auto-bootstrap role `owner` untuk `BOOTSTRAP_OWNER_EMAIL`, serta listener `occupancy.created` untuk auto-assign role `resident` per gedung.
+- **M2 `building` (F03–F04):** Menambahkan CRUD `/buildings`, `/buildings/catalog`, `/buildings/:id/settings` (kebijakan booking/DP/refund ADR-013/016 + 6 saklar modul opsional), serta listener `room.count_changed`.
+- **M3 `room` (F05):** Membuat entity `room_types`, `rooms`, `room_images`, CRUD `/room-types`, `/rooms`, `/rooms/:id/images`, dan katalog publik `/rooms/catalog` (dengan event `room.count_changed`).
+- **M4 `lease` (F06–F07):** Membuat entity `occupancies` & `occupancy_members`, pengajuan sewa dengan `pg_advisory_xact_lock` + `LockMode.PESSIMISTIC_WRITE`, validasi `min_rental_months`, dukungan mode tanpa Finance (Skenario E), state machine ADR-016 (`approve`, `reject`, `check-in`, `check-out`, `cancel`), serta endpoint agregasi `GET /occupancy-dashboard` (F07).
+- Menulis `Migration20261128000002_InitRoomLeaseAndPermissions.ts` (nol FK fisik lintas modul + seed 29 permissions & mapping `admin`/`resident`) dan 4 test suite baru.
+**File yang diubah:**
+- `Project/backend/src/gateway/{events/domain-events.ts,ports/query-gateway.port.ts}`
+- `Project/backend/src/modules/auth/**`, `building/**`, `room/**`, `lease/**`
+- `Project/backend/src/migrations/Migration20261128000002_InitRoomLeaseAndPermissions.ts`
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjut ke Sprint 1B (Frontend Flutter Web 4 Modul Core + Building Switcher + Dashboard F07).
+**Catatan/masalah:**
+- `npm run build`, `npm run lint`, dan `npm test` lulus (9/9 suite, 24/24 test). Verifikasi statis membuktikan nol cross-module entity import.
+
+---
+
 ## [2026-11-28 18:09] Sprint 0 Bagian C — Scaffolding Infra, Backend NestJS/MikroORM, & Frontend Flutter Web
 **Status:** Selesai
 **Dikerjakan:**

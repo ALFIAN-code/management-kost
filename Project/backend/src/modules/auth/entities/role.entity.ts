@@ -1,4 +1,4 @@
-import { Entity, Property, Unique } from '@mikro-orm/core';
+import { Entity, Opt, Property, Unique } from '@mikro-orm/core';
 import { BaseTimestampEntity } from '../../../common/entities/base-timestamp.entity';
 
 @Entity({ tableName: 'roles' })
@@ -14,5 +14,5 @@ export class RoleEntity extends BaseTimestampEntity {
   description?: string | null;
 
   @Property({ type: 'boolean', default: false, fieldName: 'is_system' })
-  isSystem = false;
+  isSystem: boolean & Opt = false;
 }
