@@ -2,6 +2,22 @@
 
 ---
 
+## [2026-11-28 22:25] Redesain Halaman SSO Login Sesuai Mockup Responsif Desktop & Mobile
+
+**Status:** Selesai
+**Dikerjakan:**
+- Merancang ulang `LoginPage` (`login_page.dart`) mengikuti mockup split-screen amber dengan ilustrasi vektor dua gedung kost pada desktop dan banner vertikal terskala pada mobile (`<860px`), dilengkapi tombol penuh `Masuk dengan SSO` dan *theme toggle*.
+- Menambahkan verifikasi viewport desktop (`1280×800`) dan mobile (`390×844`) di `test/widget_test.dart`.
+- Verifikasi: `flutter analyze` **0 issue**, `flutter test` **28/28 lulus**, `flutter build web --release` sukses (`:8081` live).
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `Project/docs/03_logs/PROGRESS_LOG.md`, `Project/docs/00_overview/STATE.md`
+**Belum selesai / next steps:**
+- Lanjut **Sprint 2** (`finance` + Midtrans) setelah pengguna selesai menginspeksi UI.
+**Catatan/masalah:**
+- Tidak ada overflow di ukuran desktop maupun mobile.
+
+---
+
 ## [2026-11-28 22:22] Perbaikan Tema Login Keycloak, Tombol Back Standar, & Desain Kebijakan Gedung
 
 **Status:** Selesai

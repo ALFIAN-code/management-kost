@@ -4,6 +4,26 @@
 
 ---
 
+## [2026-11-28 22:25] Redesain Halaman SSO Login Sesuai Mockup Responsif Desktop & Mobile
+**Status:** Selesai
+**Dikerjakan:**
+- Merancang ulang `LoginPage` (`Project/frontend/lib/modules/auth/presentation/pages/login_page.dart`) sesuai mockup referensi:
+  - **Desktop (`width >= 860`):** layout *split-screen* 50/50 dengan panel kiri amber penuh (`KostFlow`, headline display `"Urus kost jadi ringkas, untuk pemilik dan penghuni."`, ilustrasi vektor 2 bangunan kost krim & obsidian) dan panel kanan kartu *"Selamat datang"*, tombol penuh *"Masuk dengan SSO"*, teks panduan Keycloak, serta pill *toggle* Mode Terang/Gelap.
+  - **Mobile (`width < 860`):** layout vertikal nyaman *scroll* dengan *banner* amber di atas + ilustrasi terskala `0.62` + toggle tema ringkas di kanan atas banner, diikuti kartu sambutan & CTA penuh *"Masuk dengan SSO"*.
+- Memperbarui `Project/frontend/test/widget_test.dart` untuk memverifikasi *rendering* dan aksi tombol SSO pada viewport desktop (`1280×800`) dan mobile (`390×844`).
+- Verifikasi: `dart format .`, `flutter analyze` (**0 issue**), `flutter test` (**28/28 test lulus**), dan `flutter build web --release` sukses; `:8081/` merespons `HTTP/1.1 200 OK`.
+**File yang diubah:**
+- `Project/frontend/lib/modules/auth/presentation/pages/login_page.dart`
+- `Project/frontend/test/widget_test.dart`
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `Project/docs/03_logs/PROGRESS_LOG.md`, `Project/docs/00_overview/STATE.md`
+**Belum selesai / next steps:**
+- Pemeriksaan visual halaman SSO oleh pengguna pada desktop & mobile (`http://localhost:8081/login`), lalu lanjut Sprint 2 (`finance` + Midtrans).
+**Catatan/masalah:**
+- Tidak ada kendala atau overflow pada test desktop maupun mobile (`390×844`).
+
+---
+
 ## [2026-11-28 22:22] Perbaikan Tema Login Keycloak, Tombol Back Standar, & Desain Kebijakan Gedung
 **Status:** Selesai
 **Dikerjakan:**
