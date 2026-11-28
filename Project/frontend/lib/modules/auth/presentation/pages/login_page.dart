@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../shared/presentation/widgets/app_button.dart';
@@ -21,7 +22,12 @@ class LoginPage extends StatelessWidget {
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.xl),
-              child: BlocBuilder<AuthBloc, AuthState>(
+              child: BlocConsumer<AuthBloc, AuthState>(
+                listener: (context, state) {
+                  if (state.status == AuthStatus.authenticated) {
+                    context.router.replaceAll([const DashboardHomeRoute()]);
+                  }
+                },
                 builder: (context, state) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,

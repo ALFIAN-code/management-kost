@@ -4,6 +4,28 @@
 
 ---
 
+## [2026-11-28 18:29] Sprint 1B — Implementasi Frontend Flutter Web 4 Modul Core, Building Switcher, & Dashboard F07
+**Status:** Selesai
+**Dikerjakan:**
+- Menambahkan helper error Dio (`dio_error_parser.dart`), shared widgets (`AppStatusBadge`, `AppStatCard`, `AppEmptyState`), serta memperbarui `AppShellScaffold` dengan **Building Switcher Dropdown** dan navigasi `AutoRoute` berbasis izin/peran.
+- **Modul `building` (F03–F04):** `BuildingContextCubit`, `BuildingSettingsCubit`, dan `BuildingsPage` (daftar gedung, tambah gedung, form kebijakan booking/DP/refund, serta 6 switch saklar modul opsional untuk uji Skenario A–E).
+- **Modul `room` (F05):** `RoomCubit` dan `RoomsPage` (kelola tipe kamar, daftar unit kamar dengan filter status, tambah kamar, dan toggle `available`/`under_maintenance`).
+- **Modul `lease` (F06–F07):** `DashboardCubit`, `OccupancyCubit`, `CatalogBookingCubit`, `DashboardHomePage` (KPI + denah unit kamar untuk Pemilik/Pengelola serta ringkasan kontrak pribadi untuk Penghuni), `OccupanciesPage` (daftar kontrak + filter + aksi `approve`/`reject`/`check-in`/`check-out`/`cancel`), dan `CatalogBookingPage` (portal pemesanan penghuni).
+- **Modul `auth` (F01–F02):** Memperbarui `AuthUser` dengan `profile` & `permissions`, serta menambahkan `RbacCubit`, `ProfileCubit`, `RbacPage` (Role Builder + kelola staf), dan `ProfilePage`.
+- Memperbarui GetIt DI, AutoRoute codegen (9 route), `main.dart` (`MultiBlocProvider`), dan menambahkan `test/sprint1_widgets_test.dart`.
+**File yang diubah:**
+- `Project/frontend/lib/core/{di/injection.dart,network/dio_error_parser.dart,router/app_router.dart,router/app_router.gr.dart}`
+- `Project/frontend/lib/main.dart`, `lib/modules/{auth,building,room,lease,shared}/**`, `test/sprint1_widgets_test.dart`
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Menyalakan OrbStack/Docker dan menjalankan uji coba live Sprint 1 end-to-end sebelum lanjut ke Sprint 2 (Finance & Midtrans).
+**Catatan/masalah:**
+- `flutter analyze` 0 issue, `flutter test` lulus (3/3 test), dan `flutter build web --release --no-web-resources-cdn` berhasil (`build/web`).
+
+---
+
 ## [2026-11-28 18:18] Sprint 1A — Implementasi Backend 4 Modul Core (`auth`, `building`, `room`, `lease`) & Dashboard F07
 **Status:** Selesai
 **Dikerjakan:**

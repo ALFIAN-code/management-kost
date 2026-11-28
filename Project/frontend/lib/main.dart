@@ -5,6 +5,8 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/auth/presentation/bloc/auth_bloc.dart';
 import 'modules/auth/presentation/bloc/auth_event.dart';
+import 'modules/auth/presentation/bloc/auth_state.dart';
+import 'modules/building/presentation/cubit/building_context_cubit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,13 +21,29 @@ class KostManagementApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<AuthBloc>()..add(const AuthSessionChecked()),
-      child: MaterialApp.router(
-        title: 'Sistem Manajemen Kost',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        routerConfig: _appRouter.config(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => sl<AuthBloc>()..add(const AuthSessionChecked()),
+        ),
+        BlocProvider(create: (_) => sl<BuildingContextCubit>()),
+      ],
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (prev, curr) => prev.status != curr.status,
+        listener: (context, state) {
+          final buildingCubit = context.read<BuildingContextCubit>();
+          if (state.status == AuthStatus.authenticated) {
+            buildingCubit.loadBuildings();
+          } else if (state.status == AuthStatus.unauthenticated) {
+            buildingCubit.clear();
+          }
+        },
+        child: MaterialApp.router(
+          title: 'Sistem Manajemen Kost',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          routerConfig: _appRouter.config(),
+        ),
       ),
     );
   }

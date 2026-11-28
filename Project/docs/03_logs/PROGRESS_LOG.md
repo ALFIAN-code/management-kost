@@ -2,6 +2,22 @@
 
 ---
 
+## [2026-11-28 18:29] Sprint 1B — Implementasi Frontend Flutter Web 4 Modul Core, Building Switcher, & Dashboard F07
+
+**Status:** Selesai
+**Dikerjakan:**
+- Menyelesaikan antarmuka Flutter Web Clean Architecture untuk 4 modul Core: `BuildingsPage` + 6 saklar modul, `RoomsPage`, `DashboardHomePage` (F07 KPI + denah kamar), `OccupanciesPage` (state machine ADR-016), `CatalogBookingPage` (portal pemesanan), `RbacPage` (Dynamic Role Builder + kelola staf), `ProfilePage`, serta **Building Switcher** di `AppShellScaffold`.
+- Memperbarui GetIt DI, AutoRoute (9 route), dan widget test (`test/sprint1_widgets_test.dart`).
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Uji coba live *end-to-end* Sprint 1 setelah OrbStack dinyalakan, lalu lanjut ke Sprint 2 (`finance` + Midtrans).
+**Catatan/masalah:**
+- `flutter analyze` 0 issue, `flutter test` 3/3 lulus, dan `flutter build web --release --no-web-resources-cdn` sukses.
+
+---
+
 ## [2026-11-28 18:18] Sprint 1A — Implementasi Backend 4 Modul Core (`auth`, `building`, `room`, `lease`) & Dashboard F07
 
 **Status:** Selesai

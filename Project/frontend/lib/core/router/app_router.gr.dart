@@ -11,6 +11,38 @@
 part of 'app_router.dart';
 
 /// generated route for
+/// [BuildingsPage]
+class BuildingsRoute extends PageRouteInfo<void> {
+  const BuildingsRoute({List<PageRouteInfo>? children})
+    : super(BuildingsRoute.name, initialChildren: children);
+
+  static const String name = 'BuildingsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const BuildingsPage();
+    },
+  );
+}
+
+/// generated route for
+/// [CatalogBookingPage]
+class CatalogBookingRoute extends PageRouteInfo<void> {
+  const CatalogBookingRoute({List<PageRouteInfo>? children})
+    : super(CatalogBookingRoute.name, initialChildren: children);
+
+  static const String name = 'CatalogBookingRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const CatalogBookingPage();
+    },
+  );
+}
+
+/// generated route for
 /// [DashboardHomePage]
 class DashboardHomeRoute extends PageRouteInfo<void> {
   const DashboardHomeRoute({List<PageRouteInfo>? children})
@@ -38,6 +70,22 @@ class LoginRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return const LoginPage();
+    },
+  );
+}
+
+/// generated route for
+/// [OccupanciesPage]
+class OccupanciesRoute extends PageRouteInfo<void> {
+  const OccupanciesRoute({List<PageRouteInfo>? children})
+    : super(OccupanciesRoute.name, initialChildren: children);
+
+  static const String name = 'OccupanciesRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const OccupanciesPage();
     },
   );
 }
@@ -101,4 +149,52 @@ class OidcCallbackRouteArgs {
 
   @override
   int get hashCode => key.hashCode ^ code.hashCode ^ error.hashCode;
+}
+
+/// generated route for
+/// [ProfilePage]
+class ProfileRoute extends PageRouteInfo<void> {
+  const ProfileRoute({List<PageRouteInfo>? children})
+    : super(ProfileRoute.name, initialChildren: children);
+
+  static const String name = 'ProfileRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const ProfilePage();
+    },
+  );
+}
+
+/// generated route for
+/// [RbacPage]
+class RbacRoute extends PageRouteInfo<void> {
+  const RbacRoute({List<PageRouteInfo>? children})
+    : super(RbacRoute.name, initialChildren: children);
+
+  static const String name = 'RbacRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RbacPage();
+    },
+  );
+}
+
+/// generated route for
+/// [RoomsPage]
+class RoomsRoute extends PageRouteInfo<void> {
+  const RoomsRoute({List<PageRouteInfo>? children})
+    : super(RoomsRoute.name, initialChildren: children);
+
+  static const String name = 'RoomsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RoomsPage();
+    },
+  );
 }
