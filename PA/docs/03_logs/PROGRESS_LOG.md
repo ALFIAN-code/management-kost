@@ -4,6 +4,31 @@
 
 ---
 
+## [2026-11-28 17:12] Pembersihan Artefak Draft & Sinkronisasi `PA/docs/System design/` Pra-Development
+**Status:** Selesai
+**Dikerjakan:**
+- Mengarsipkan seluruh draft lama, mockup belum terpakai (`07-Mockup-UI/`), `erd_13_tabel.*`, `DAFTAR_KEBUTUHAN_DIAGRAM.md`, `gambar_2_13_piramida_pengujian.*`, `erd_fix_2.drawio.png`, serta file `.mmd` BPMN ke `PA/old-files/archive-system-design-drafts/`.
+- Mengubah label database `arsitektur_backend_modulith.html` menjadi `21 tabel domain`, merender ulang PNG, lalu menyalinnya ke `bab2_03_arsitektur_modulith.png` dan `bab3_03_arsitektur_backend.png`.
+- Memperbarui `PA/docs/System design/README.md` dan `06-Teori-Penunjang/README.md` agar siap dipakai sebagai acuan tunggal fase *development*.
+**File yang diubah:**
+- `PA/docs/System design/01-Gambaran-umum/02_arsitektur_backend/arsitektur_backend_modulith.{html,svg,png}`
+- `PA/latex/assets/diagrams/{bab2_03_arsitektur_modulith.png,bab3_03_arsitektur_backend.png}`
+- `PA/docs/System design/README.md`, `PA/docs/System design/06-Teori-Penunjang/README.md`
+
+---
+
+## [2026-11-28 17:05] Konsolidasi Single Source of Truth PA (`PA/latex/` + `PA/docs/System design/`)
+**Status:** Selesai
+**Dikerjakan:**
+- Memindahkan `figures_to_images.py` ke `PA/latex/scripts/figures_to_images.py` dan mengarsipkan `PA/docs/modules/` ke `PA/old-files/archive-markdown-modules/` agar tidak terjadi dualitas dengan `PA/latex/`.
+- Memperbarui `AGENTS.md`, `Docs/00_overview/ARCHITECTURE.md`, `Docs/modules/*.md`, `PA/docs/00_overview/ARCHITECTURE.md`, `PA/docs/01_guides/PANDUAN_PENULISAN.md`, `PA/docs/02_reference/TEMPLATE_BASELINE.md`, `PA/docs/02_reference/DAFTAR_PUSTAKA.md`, dan `PA/docs/System design/DAFTAR_FITUR.md` agar seluruh panduan AI menunjuk ke `PA/latex/` (SoT naskah) dan `PA/docs/System design/` (SoT desain & diagram, 10 modul + `02-BPMN/`).
+**File yang diubah:**
+- `PA/latex/scripts/figures_to_images.py`, `AGENTS.md`, `Docs/00_overview/ARCHITECTURE.md`, `Docs/modules/*.md`, `PA/docs/00_overview/ARCHITECTURE.md`, `PA/docs/01_guides/PANDUAN_PENULISAN.md`, `PA/docs/02_reference/TEMPLATE_BASELINE.md`, `PA/docs/02_reference/DAFTAR_PUSTAKA.md`, `PA/docs/System design/DAFTAR_FITUR.md`
+**Belum selesai / next steps:**
+- Melengkapi BAB 4–5 dan prelim di `PA/latex/` pada fase Buku PA.
+
+---
+
 ## [2026-11-22 22:20] Revisi Pasca-Sidang Penguji (BAB 1–3, Modul AI ke-10, Evaluasi, & 2 Diagram Baru)
 **Status:** Selesai (seluruh revisi BAB 1–3 & 28 diagram di `PA/latex/` terverifikasi)
 **Dikerjakan:**

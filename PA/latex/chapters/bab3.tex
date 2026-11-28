@@ -150,7 +150,7 @@ Dengan pola ini, menonaktifkan satu modul opsional tidak memicu kesalahan integr
 
 \subsection{Arsitektur Backend}
 
-Berbeda dengan arsitektur sebelum \textit{rewrite} pada Gambar~\ref{fig:arsitektur_lama} yang mengizinkan pemanggilan langsung antar-\textit{service} lintas domain, pada rancangan baru ini \textit{backend} NestJS dipecah ke dalam sepuluh modul yang dikelompokkan ke dalam tiga tingkatan (\textit{tier}) logis, sebagaimana ditunjukkan pada Gambar~\ref{fig:arsitektur_backend}. Pengelompokan ini bertujuan menjaga keteraturan arah ketergantungan agar modul tingkat dasar tidak bergantung pada modul tingkat bisnis, serta mewajibkan seluruh komunikasi lintas modul melewati \textit{Module Gateway}.
+Berbeda dengan arsitektur sebelum \textit{rewrite} pada Gambar~\ref{fig:arsitektur_lama} yang mengizinkan pemanggilan langsung antar-\textit{service} lintas domain, pada rancangan baru ini \textit{backend} NestJS dipecah menjadi modul inti dan modul bisnis opsional yang saling terhubung melalui \textit{Module Gateway}, serta diapit oleh lapisan \textit{Interface Adapters} dan \textit{Outbound Adapters}, sebagaimana ditunjukkan pada Gambar~\ref{fig:arsitektur_backend}. Pemisahan ini menjaga batas tanggung jawab antar-domain sekaligus mewajibkan seluruh komunikasi lintas modul melewati \textit{Module Gateway}.
 
 \begin{figure}[H]
   \centering
@@ -159,30 +159,28 @@ Berbeda dengan arsitektur sebelum \textit{rewrite} pada Gambar~\ref{fig:arsitekt
   \label{fig:arsitektur_backend}
 \end{figure}
 
-Struktur tiga tingkatan modul backend tersebut meliputi:
+Berdasarkan Gambar~\ref{fig:arsitektur_backend}, arsitektur \textit{backend} NestJS terdiri atas komponen-komponen berikut:
 \begin{enumerate}[label=\arabic*., leftmargin=*]
-  \item \textbf{Tier 1 --- Modul Inti (\textit{Core Modules}).} Modul-modul ini wajib aktif di semua skenario implementasi karena menopang operasional dasar:
+  \item \textbf{Tier Inti (\textit{Infrastructure \& Core Domain Modules} --- M1--M4).} Modul dasar yang wajib aktif di seluruh skenario karena menopang identitas, gedung, kamar, dan kontrak sewa:
     \begin{enumerate}[label=\alph*., leftmargin=*]
-      \item \textbf{M1 (Auth):} Mengelola otorisasi pengguna, pemetaan peran Keycloak (\texttt{owner}, \texttt{admin}, \texttt{resident}), dan profil biodata pada tabel \texttt{users} serta \texttt{user\_profiles}.
-      \item \textbf{M2 (Building):} Mengelola master data gedung properti pada tabel \texttt{buildings}, serta aturan kebijakan huni pada tabel \texttt{building\_settings}.
-      \item \textbf{M3 (Room):} Mengelola data fisik unit kamar, nomor, tipe, tarif sewa, dan status kesiapan unit (\texttt{kosong}, \texttt{terisi}, \texttt{maintenance}) pada tabel \texttt{rooms}.
-      \item \textbf{M4 (Lease / Occupancy):} Mengelola siklus kontrak sewa bulanan dan penempatan kamar pada tabel \texttt{occupancies}, dilengkapi penguncian baris (\textit{row locking}) untuk mencegah bentrok jadwal sewa.
+      \item \textbf{M1 (Auth):} Mengelola otorisasi pengguna, pemetaan peran Keycloak (\texttt{owner}, \texttt{admin}, \texttt{resident}), dan profil biodata (\texttt{users}, \texttt{user\_profiles}).
+      \item \textbf{M2 (Building):} Mengelola master gedung (\texttt{buildings}) dan kebijakan operasional per gedung (\texttt{building\_settings}).
+      \item \textbf{M3 (Room):} Mengelola data fisik unit kamar, tarif sewa, dan status kesiapan unit (\texttt{rooms}).
+      \item \textbf{M4 (Lease):} Mengelola siklus kontrak sewa bulanan dan alokasi hunian (\texttt{occupancies}), lengkap dengan penguncian baris (\textit{row locking}) untuk mencegah bentrok jadwal.
     \end{enumerate}
-  \item \textbf{Tier 2 --- Modul Bisnis \& Layanan Opsional (\textit{Optional Modules}).} Modul penunjang yang dapat diaktifkan atau dinonaktifkan sesuai kebutuhan masing-masing gedung:
+  \item \textbf{Tier Bisnis Opsional (\textit{Plug \& Play Modules} --- O1--O5).} Modul fitur penunjang yang dapat dinyalakan atau dimatikan per gedung melalui sakelar modul:
     \begin{enumerate}[label=\alph*., leftmargin=*]
-      \item \textbf{O1 (Finance):} Mengelola siklus penagihan berkala pada tabel \texttt{invoices}, pencatatan pembayaran digital Midtrans pada tabel \texttt{payments}, serta denda keterlambatan flat pada tabel \texttt{fines}.
-      \item \textbf{O2 (Maintenance):} Mengelola penerimaan dan tindak lanjut laporan kerusakan fasilitas dari penghuni pada tabel \texttt{damage\_reports}.
-      \item \textbf{O3 (Inventory):} Mengelola inventaris aset perabot kamar dan kondisinya pada tabel \texttt{inventories} serta \texttt{room\_inventories}.
-      \item \textbf{O4 (Guest):} Mengelola pencatatan tamu yang berkunjung atau menginap pada tabel \texttt{guests}.
-      \item \textbf{O5 (Notification):} Mengelola pencatatan riwayat pesan pengingat tagihan dan informasi operasional yang dikirim ke nomor WhatsApp penghuni pada tabel \texttt{notification\_logs}.
-      \item \textbf{O6 (AI / MCP Assistant):} Modul kecerdasan buatan berbasis \textit{Model Context Protocol} yang menyediakan perkakas baca (\textit{read-only tools}) terstandarisasi bagi LLM untuk menjawab pertanyaan manajerial pemilik/pengelola melalui \textit{Query Gateway} tanpa akses tulis langsung ke basis data.
+      \item \textbf{O1 (Finance):} Mengelola tagihan berkala (\texttt{invoices}), pembayaran digital Midtrans (\texttt{payments}), dan denda keterlambatan (\texttt{fines}).
+      \item \textbf{O2 (Maintenance):} Mengelola tiket laporan kerusakan fasilitas (\texttt{damage\_reports}) dan jadwal pemeliharaan.
+      \item \textbf{O3 (Guest):} Mengelola pencatatan tamu yang berkunjung atau menginap (\texttt{guests}).
+      \item \textbf{O4 (Inventory):} Mengelola inventaris aset perabot kamar dan kondisinya (\texttt{inventories}).
+      \item \textbf{O5 (Notification):} Mengelola log pengiriman pesan WhatsApp/Email otomatis (\texttt{notification\_logs}).
     \end{enumerate}
-  \item \textbf{Tier 3 --- Module Gateway dan Layanan Bersama.}
+  \item \textbf{Module Gateway (Penghubung Pusat).} Bertindak sebagai tulang punggung komunikasi agar modul inti dan modul bisnis tidak pernah mengakses tabel modul lain secara langsung, mencakup \textbf{Query Gateway} (agregasi baca lintas modul), \textbf{Event Bus} (komunikasi asinkron \textit{pub/sub}, misalnya \texttt{LeaseCreated} memicu tagihan dan notifikasi), \textbf{Module Registry} (pemeriksaan status aktif modul per gedung), dan \textbf{Tenant Scope} (penyaringan wajib \texttt{building\_id}).
+  \item \textbf{Interface Adapters \& Outbound Adapters (Gerbang Masuk \& Keluar).}
     \begin{enumerate}[label=\alph*., leftmargin=*]
-      \item \textbf{Query Gateway:} Menyediakan fungsi agregasi baca lintas modul sehingga satu modul (termasuk Modul \texttt{AI / MCP Assistant}) tidak perlu melakukan kueri langsung ke tabel milik modul lain.
-      \item \textbf{Event Bus:} Menyediakan jalur pengiriman pesan kejadian asinkron (\textit{domain events}). Sebagai contoh, saat kontrak sewa baru terbentuk di modul Lease, event \texttt{LeaseCreated} dikirimkan ke modul Finance untuk menerbitkan invoice pertama dan ke modul Notification untuk mengirimkan pemberitahuan.
-      \item \textbf{Module Registry:} Memeriksa status fitur modul per gedung berdasarkan konfigurasi \texttt{building\_settings}.
-      \item \textbf{Tenant Scope:} Memastikan setiap kueri basis data menyertakan klaim \texttt{building\_id} milik pengguna yang aktif.
+      \item \textbf{Lapisan Masuk (\textit{Interface Adapters / Gateways}):} Meliputi \textbf{Keycloak IAM} (verifikasi JWT), \textbf{REST API} (permintaan \textit{read \& write} dari Flutter Web), serta \textbf{MCP Server (\texttt{O6 --- AI / MCP Assistant})} sebagai modul layanan AI yang membaca data operasional secara \textit{read-only} melalui \textit{Query Gateway} tanpa akses tulis langsung ke basis data.
+      \item \textbf{Lapisan Keluar (\textit{Outbound Adapters}):} Meliputi \texttt{MidtransAdapter} (komunikasi ke Midtrans API) dan \texttt{Channel adapter} (pengiriman pesan ke Fonnte/WhatsApp dan SMTP Email), sehingga penggantian vendor eksternal cukup dilakukan pada adaptor tanpa mengubah kode modul bisnis.
     \end{enumerate}
 \end{enumerate}
 
@@ -490,13 +488,27 @@ Berdasarkan Gambar~\ref{fig:dfd_l0}, pertukaran data antara Proses 0.0 dengan ke
 
 \subsubsection{DFD Level 1 (Dekomposisi Fungsional)}
 
-DFD Level 1 mendekomposisi Proses 0.0 menjadi sepuluh proses fungsional mandiri yang mencerminkan pembagian sepuluh modul backend NestJS (sembilan modul bisnis ditambah satu Modul \texttt{AI / MCP Assistant}). Masing-masing proses bertanggung jawab penuh atas penyimpanan data (\textit{data store}) yang dimilikinya, sebagaimana disajikan pada Gambar~\ref{fig:dfd_l1}.
+DFD Level 1 mendekomposisi Proses 0.0 menjadi sepuluh proses fungsional mandiri yang mencerminkan pembagian sepuluh modul backend NestJS (sembilan modul bisnis ditambah satu Modul \texttt{AI / MCP Assistant}). Agar terbaca jelas, diagram disajikan dalam tiga bagian pada Gambar~\ref{fig:dfd_l1_p1} sampai Gambar~\ref{fig:dfd_l1_p3} (masing-masing untuk Proses 1.0--4.0, Proses 5.0--7.0, dan Proses 8.0--10.0).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth,height=0.78\textheight,keepaspectratio]{assets/diagrams/bab3_16_dfd_level_1.png}
-  \caption{Data Flow Diagram (DFD) Level 1}
-  \label{fig:dfd_l1}
+  \includegraphics[width=0.98\textwidth,height=0.78\textheight,keepaspectratio]{assets/diagrams/bab3_16a_dfd_level_1_part1.png}
+  \caption{Data Flow Diagram (DFD) Level 1 --- Bagian 1 (Proses 1.0--4.0)}
+  \label{fig:dfd_l1_p1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.78\textheight,keepaspectratio]{assets/diagrams/bab3_16b_dfd_level_1_part2.png}
+  \caption{Data Flow Diagram (DFD) Level 1 --- Bagian 2 (Proses 5.0--7.0)}
+  \label{fig:dfd_l1_p2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.78\textheight,keepaspectratio]{assets/diagrams/bab3_16c_dfd_level_1_part3.png}
+  \caption{Data Flow Diagram (DFD) Level 1 --- Bagian 3 (Proses 8.0--10.0)}
+  \label{fig:dfd_l1_p3}
 \end{figure}
 
 Sepuluh proses fungsional beserta keterkaitannya dengan 13 \textit{data store} (D1 sampai D13) dijelaskan pada Tabel~\ref{tab:dfd_l1}.

@@ -1,6 +1,6 @@
 # Module: Wisma Core (Auth, RBAC, Notifikasi, Toggle)
 
-> Pointer high-level. Detail implementasi ada di `Project/*/docs/modules/` dan `PA/docs/modules/`.
+> Pointer high-level. Detail implementasi ada di `Project/*/docs/modules/` dan naskah PA di `PA/latex/`.
 
 **Status:** Done (Auth), WIP (Notif, Toggle)
 **Owner:** Project/backend + PA
@@ -9,7 +9,7 @@
 Modul lintas-layanan: autentikasi terpusat multi-role, RBAC modular, notifikasi, audit trail, feature toggle per properti.
 
 ## Fitur
-- Login/Register multi-role (pemilik, pengelola, penghuni) — `Project/backend-wismaamalgorontalo/Modules/Auth/` | `PA/docs/modules/bab3-core.md`
+- Login/Register multi-role (pemilik, pengelola, penghuni) — `Project/backend-wismaamalgorontalo/Modules/Auth/` | `PA/latex/chapters/bab3.tex`
 - RBAC Spatie — hak akses pengelola dibatasi Owner per modul
 - Notification System — in-app, email, WhatsApp (Open-WA)
 - Audit Trail — `log_perubahan`, aktivitas penting
@@ -28,5 +28,5 @@ flowchart LR
 ## Link Detail
 - Kode backend: `Project/backend-wismaamalgorontalo/docs/modules/auth.md`
 - Kode frontend: `Project/fe_wisma_amal_gorontalo/docs/modules/auth.md`
-- Naskah PA: `PA/docs/modules/bab3-core.md`
+- Naskah PA: `PA/latex/chapters/bab3.tex` + `PA/docs/System design/`
 - Aturan: `Docs/02_reference/API_STYLE.md` (Auth), `Docs/02_reference/INTEGRASI_ANTAR_MODUL.md`

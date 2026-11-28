@@ -122,12 +122,23 @@ function groupH(g){return g[1].length*LANE+PADG;}
 
 el('defs',{}).innerHTML=`<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="${BLUE}"/></marker>
 <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="${RED}"/></marker>`;
-el('text',{x:40,y:45,'font-size':24,'font-weight':'bold','font-family':'Times New Roman, serif','text-decoration':'underline'},'DFD LEVEL 1');
+
+const partParam = new URLSearchParams(window.location.search).get('part');
+const PARTS = {
+  '1': { slice: [0, 4], title: 'DFD LEVEL 1 — BAGIAN 1 (PROSES 1.0–4.0)' },
+  '2': { slice: [4, 7], title: 'DFD LEVEL 1 — BAGIAN 2 (PROSES 5.0–7.0)' },
+  '3': { slice: [7, 10], title: 'DFD LEVEL 1 — BAGIAN 3 (PROSES 8.0–10.0)' },
+};
+const activePart = PARTS[partParam];
+const P_RENDER = activePart ? P.slice(...activePart.slice) : P;
+const TITLE_TXT = activePart ? activePart.title : 'DFD LEVEL 1';
+
+el('text',{x:40,y:45,'font-size':24,'font-weight':'bold','font-family':'Times New Roman, serif','text-decoration':'underline'},TITLE_TXT);
 el('line',{x1:1190,y1:30,x2:1250,y2:30,stroke:BLUE,'stroke-width':2.5,'marker-end':'url(#mb)'});el('text',{x:1260,y:35,'font-size':16,'font-weight':700},'Input');
 el('line',{x1:1190,y1:56,x2:1250,y2:56,stroke:RED,'stroke-width':2.5,'marker-end':'url(#mr)'});el('text',{x:1260,y:61,'font-size':16,'font-weight':700},'Output');
 
 let y=TOP;
-P.forEach((p,i)=>{
+P_RENDER.forEach((p,i)=>{
   const hl=p.L.reduce((s,g)=>s+groupH(g),0)+(p.L.length-1)*12;
   const hr=p.R.reduce((s,g)=>s+groupH(g),0)+(p.R.length-1)*12;
   const H=Math.max(hl,hr), r=Math.max(72,H/2+18), rowH=Math.max(H,2*r), cy=y+rowH/2;

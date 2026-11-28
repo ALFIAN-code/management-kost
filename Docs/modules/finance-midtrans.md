@@ -30,5 +30,5 @@ flowchart LR
 ## Link Detail
 - Kode backend: `Project/backend-wismaamalgorontalo/docs/modules/finance.md`
 - Kode frontend: `Project/fe_wisma_amal_gorontalo/docs/modules/finance.md`
-- Naskah PA: `PA/docs/modules/bab3-finance.md`
+- Naskah PA: `PA/latex/chapters/bab3.tex` + `PA/docs/System design/`
 - Tabel kunci: `tagihan`, `midtrans_transaction`, `pembayaran`, `tagihan_pembayaran`, `pengembalian_dana`

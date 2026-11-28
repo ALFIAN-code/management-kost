@@ -39,11 +39,12 @@ define compile
 	@mkdir -p $(BUILD) $(OUTPUT)/$(2)
 	latexmk -pdf $(1).tex
 	@rm -f $(1).fdb_latexmk $(1).fls
-	@cp $(BUILD)/$(1).pdf "$(OUTPUT)/$(2)/$(3)_$(NAMA)_$(NRP)_$(DATETIME).pdf"
-	@echo "==> Output: $(OUTPUT)/$(2)/$(3)_$(NAMA)_$(NRP)_$(DATETIME).pdf"
+	@VER=$$(python3 -c 'import glob,re; fs=glob.glob("$(OUTPUT)/$(2)/$(3)_$(NAMA)_$(NRP)_v1.*.pdf"); nums=[int(m.group(1)) for f in fs if (m:=re.search(r"_v1\.(\d+)\.pdf$$",f))]; print(f"v1.{max(nums)+1 if nums else 0}")'); \
+	cp $(BUILD)/$(1).pdf "$(OUTPUT)/$(2)/$(3)_$(NAMA)_$(NRP)_$$VER.pdf"; \
+	echo "==> Output: $(OUTPUT)/$(2)/$(3)_$(NAMA)_$(NRP)_$$VER.pdf"
 endef
 
-.PHONY: all v2 proposal progres buku proposal-v2 progres-v2 digilib split watch clean cleanall
+.PHONY: all v2 proposal progres buku proposal-v2 progres-v2 digilib split watch docx review-pdf clean cleanall
 
 # Dokumen untuk `make watch` (proposal | progres | buku | proposal_v2 | progres_v2)
 DOC ?= buku
@@ -69,6 +70,19 @@ progres-v2:
 
 digilib:
 	$(call compile,main_buku_digilib,digilib,Buku_PA_Digilib,Buku PA mode Digilib)
+
+docx:
+	@echo "==> Kompilasi DOCX dari PDF LaTeX (via pdf2docx)..."
+	@mkdir -p $(OUTPUT)/docx
+	@latexmk -pdf main_proposal_v2.tex >/dev/null
+	@VER=$$(python3 -c 'import glob,re; fs=glob.glob("$(OUTPUT)/docx/Naskah_PA_$(NAMA)_$(NRP)_v1.*.docx"); nums=[int(m.group(1)) for f in fs if (m:=re.search(r"_v1\.(\d+)\.docx$$",f))]; print(f"v1.{max(nums)+1 if nums else 0}")'); \
+	OUT="$(OUTPUT)/docx/Naskah_PA_$(NAMA)_$(NRP)_$$VER.docx"; \
+	.venv/bin/python scripts/export_docx.py --mode proposal --output "$$OUT"; \
+	echo "==> Output: $$OUT"
+
+review-pdf:
+	@echo "==> Kompilasi Review PDF (Highlight per Penguji)..."
+	@PATH="/Library/TeX/texbin:$$PATH" python3 scripts/build_review_pdf.py
 
 split:
 	@test -f $(BUILD)/main_buku_digilib.pdf || $(MAKE) --no-print-directory digilib

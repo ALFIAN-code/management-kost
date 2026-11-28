@@ -2,14 +2,14 @@
 
 > Ringkasan 1 halaman untuk AI & manusia agar cepat paham konteks tanpa baca semua `docs/`. Update tiap sesi (bagian dari `AGENTS.md:3` checklist). Maks 400 kata.
 
-**Terakhir diupdate:** 2026-11-22
-**Fase:** **Revisi Penguji Selesai pada `PA/latex/` (BAB 1–3, 10 Modul + AI, 28 Diagram Terverifikasi)**
-**Progress keseluruhan:** 90% PA naskah (revisi penguji BAB 1–3, ERD sistem lama 34 tabel, Flowchart Evaluasi, 28 diagram `.png`, & 28 entri BibTeX selesai dan terverifikasi di `PA/latex/`), 40% Project/kode.
+**Terakhir diupdate:** 2026-11-28
+**Fase:** **Konsolidasi Single Source of Truth PA (`PA/latex/` + `PA/docs/System design/`) & Proposal Siap Compile**
+**Progress keseluruhan:** 92% PA naskah (revisi penguji BAB 1–3, 10 modul termasuk `AI / MCP Assistant`, 30 diagram PNG termasuk pecahan DFD L1, PDF bersih + PDF review highlight + DOCX via `pdf2docx`, serta panduan docs dikonsolidasi ke `PA/latex/`), 40% Project/kode.
 
 ## Pilar Arsitektur Terpadu (ADR-007, ADR-011)
 
 1. **Generalisasi Domain Kost Multi-Gedung (ADR-011):** Menghapus dependensi studi kasus tunggal (Wisma Amal); sistem ditujukan untuk manajemen rumah kost multi-gedung secara umum.
-2. **Backend Modular Monolith NestJS (ADR-011):** 9 modul terenkapsulasi bawaan (`@Module()`), nol FK fisik lintas modul, event-driven mutasi, dan pembacaan via Module Gateway.
+2. **Backend Modular Monolith NestJS (ADR-011):** 10 modul terenkapsulasi (4 Core + 6 Opsional termasuk `O6 · AI / MCP Assistant`), nol FK fisik lintas modul, event-driven mutasi, dan pembacaan via Module Gateway.
 3. **Skema Basis Data 21 Tabel Domain (ADR-014):** Skema basis data terpadu 21 tabel domain utama (24 entitas fisik) pada `erd_sistem_dinamis.html` / `erd_sistem_dinamis.png`, mencakup 9 modul (4 Core + 5 Opsional) dengan pemetaan 1-ke-1 terhadap 17 fitur sistem dan nol FK fisik lintas modul via soft-reference.
 4. **Platform Antarmuka Web-First (Flutter Web) (ADR-011):** Prioritas implementasi dan pengujian fungsional pada Flutter Web (desktop/tablet), kesiapan mobile sebagai *expansion readiness*.
 5. **Standarisasi Kontrak REST API & DTO:** Amplop JSON seragam `{status, message, data, meta, errors}`, validasi DTO `class-validator`, dan dokumentasi otomatis OpenAPI Swagger.
@@ -34,11 +34,12 @@
 - ✅ **Penyempurnaan Total Routing Panah & Resolusi Overlap BPMN** (2026-10-23): revisi menyeluruh terhadap 6 diagram BPMN (alur 01, 02, 03, 04, 06, 08) untuk mengeliminasi overlap panah, memastikan arah panah vertikal hanya keluar dari sisi atas/bawah yang tepat, memisahkan koridor vertikal, dan menunggalkan titik akhir alur.
 - ✅ **UML 2.5 Use Case Diagram Global** (2026-10-23): implementasi diagram interaktif HTML di `PA/docs/System design/05-Use-Case/use_case_global.html` beserta ekspor SVG dan PNG 2x resolusi cetak (1560x1380 px) berdesain super kompak bebas celah horizontal (780x690 px), mencakup 4 aktor manusia, 4 sistem eksternal, dan 17 use case (13 primer, 4 sub-use case terintegrasi).
 - ✅ **Sinkronisasi BAB 1–3 & Daftar Pustaka dengan PDF Master** (2026-11-22): `PA/docs/modules/bab1..bab3`, `DAFTAR_PUSTAKA_LENGKAP.md`, `figures_to_images.py`, dan `full_draft.md` telah diselaraskan dengan `PA/master/Naskah Proyek Akhir 1.0.pdf` beserta 27 gambar `.png` ter-embed.
-- ✅ **Restrukturisasi BAB 1–2 & Setup Proyek LaTeX `PA/latex/` (`buku-pa-pens-latex`)** (2026-11-22): `bab1` & `bab2` dirapikan sesuai struktur resmi PENS (sitasi awal BAB 1 kini berurutan mulai `[1]`, blocker sitasi `[2]` sebelum `[1]` terselesaikan). `PA/latex/` kini menjadi **Source of Truth** baru naskah PA berisi `variables.tex`, `packages.tex` (`listings`), `references.bib` (28 entri), 27 gambar `.png` di `assets/diagrams/`, konversi penuh `bab1.tex`–`bab3.tex`, dan kerangka `bab4.tex`–`bab5.tex` bersih (terverifikasi via skrip Python).
+- ✅ **Restrukturisasi BAB 1–2 & Setup Proyek LaTeX `PA/latex/` (`buku-pa-pens-latex`)** (2026-11-22): `bab1` & `bab2` dirapikan sesuai struktur resmi PENS (urutan sitasi pertama BAB 1 dimulai dari `[1]`). `PA/latex/` menjadi **Source of Truth** baru naskah PA.
+- ✅ **Revisi Penguji, Build PDF/DOCX, & Konsolidasi Single Source of Truth** (2026-11-28): MacTeX terpasang; `make proposal-v2`, `make review-pdf` (highlight 3 penguji), dan `make docx` (`pdf2docx`) berjalan bersih; `PA/docs/modules/` diarsipkan ke `PA/old-files/archive-markdown-modules/` dan seluruh panduan docs disinkronkan ke `PA/latex/` + `PA/docs/System design/`.
 
 ## Roadmap Kerja Terkini
 
-1. 🟡 **Fase Naskah (LaTeX):** `PA/latex/` siap — kompilasi PDF (`make proposal-v2` / `make progres-v2` / `make buku`) menunggu instalasi `mactex-no-gui` lokal atau upload ke Overleaf, serta pengisian `pages/` prelim & BAB 4–5 saat fase Buku PA.
+1. 🟡 **Fase Naskah (LaTeX):** `PA/latex/` aktif — melengkapi `pages/` prelim & BAB 4–5 saat fase Buku PA (`make proposal-v2` / `make review-pdf` / `make docx` / `make buku`).
 2. ⚪ **Fase Desain Teknis:** Finalisasi spesifikasi kontrak endpoint REST API & skema event bus NestJS.
 3. ⚪ **Fase Implementasi:** Scaffolding basis kode backend baru berbasis NestJS modular & Flutter Web.
 4. 🟡 **Operasionalisasi:** Menulis panduan deploy repeatable di `Docs/`, memperbaiki letak workflow CI ke root repo, dan mengisi kredensial Midtrans.

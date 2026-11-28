@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+# Python
+__pycache__/
+*.pyc
+# Project lama (referensi saja, tidak di-push)
+_legacy/
+# Secrets
+.env
+.env.*
+!.env.example
+# Node / tooling
+node_modules/
+.codebase-memory/
+# Artefak build LaTeX lokal
+PA/latex/tex.log.txt
+PA/latex/main_progres.pdf

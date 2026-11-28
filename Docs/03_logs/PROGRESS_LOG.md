@@ -4,6 +4,44 @@
 
 ---
 
+## [2026-11-28 17:12] Pembersihan Artefak Draft & Sinkronisasi `PA/docs/System design/` Pra-Development
+**Status:** Selesai
+**Dikerjakan:**
+- Membersihkan dan mengarsipkan seluruh draft lama serta file duplikat di `PA/docs/System design/` ke `PA/old-files/archive-system-design-drafts/` (`draft/`, `07-Mockup-UI/`, `DAFTAR_KEBUTUHAN_DIAGRAM.md`, `erd_13_tabel.*`, `c4_level2_container_wisma_amal.svg`, `image.png`, `gambar_2_13_piramida_pengujian.*`, `erd_fix_2.drawio.png`, dan 9 file `.mmd` lama `02-BPMN/`).
+- Mempertahankan `02-BPMN/10_pembatalan_sewa_dan_refund/` (acuan ADR-013 untuk development F09) serta `03-DFD/dfd_level_1_dekomposisi.html`.
+- Mengaktifkan label `21 tabel domain, penyaring building_id, nol FK lintas modul` di `arsitektur_backend_modulith.html`, merender ulang PNG, dan menyinkronkannya ke `bab2_03_arsitektur_modulith.png` dan `bab3_03_arsitektur_backend.png`.
+- Memperbarui indeks `PA/docs/System design/README.md` dan `06-Teori-Penunjang/README.md`.
+**File yang diubah/dipindah:**
+- `PA/old-files/archive-system-design-drafts/` (arsip draft lama & mockup belum terpakai)
+- `PA/docs/System design/01-Gambaran-umum/02_arsitektur_backend/arsitektur_backend_modulith.{html,svg,png}`
+- `PA/latex/assets/diagrams/{bab2_03_arsitektur_modulith.png,bab3_03_arsitektur_backend.png}`
+- `PA/docs/System design/README.md`, `PA/docs/System design/06-Teori-Penunjang/README.md`
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `PA/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Siap memulai sesi development implementasi mengacu pada `PA/docs/System design/` + `PA/latex/`.
+
+---
+
+## [2026-11-28 17:05] Konsolidasi Single Source of Truth PA (`PA/latex/` + `PA/docs/System design/`)
+**Status:** Selesai
+**Dikerjakan:**
+- Menghilangkan dualitas Source of Truth antara arsip Markdown lama (`PA/docs/modules/`) dan naskah LaTeX aktif (`PA/latex/`):
+  1. Memindahkan skrip utilitas render `figures_to_images.py` dari `PA/docs/modules/` ke `PA/latex/scripts/figures_to_images.py` (verifikasi `py_compile` OK) dan mengarsipkan seluruh `PA/docs/modules/` ke `PA/old-files/archive-markdown-modules/`.
+  2. Memperbarui panduan routing & aturan AI pada `AGENTS.md`, `Docs/00_overview/ARCHITECTURE.md`, `Docs/modules/*.md` (6 file), `PA/docs/00_overview/ARCHITECTURE.md`, `PA/docs/01_guides/PANDUAN_PENULISAN.md`, `PA/docs/02_reference/TEMPLATE_BASELINE.md`, dan `PA/docs/02_reference/DAFTAR_PUSTAKA.md` agar seluruhnya menunjuk ke `PA/latex/` + `PA/docs/System design/`.
+  3. Menyelaraskan `PA/docs/System design/DAFTAR_FITUR.md` dengan susunan 10 modul (`4 Core + 6 Opsional` termasuk `O6 · AI / MCP Assistant`) dan path aktual `PA/docs/System design/02-BPMN/` (`01`–`10`).
+**File yang diubah/dipindah:**
+- `PA/latex/scripts/figures_to_images.py` (dipindah dari `PA/docs/modules/`; `PA/docs/modules/` diarsipkan ke `PA/old-files/archive-markdown-modules/`)
+- `AGENTS.md`
+- `Docs/00_overview/ARCHITECTURE.md`, `Docs/modules/*.md` (`_template.md`, `wisma-core.md`, `room-reservation.md`, `finance-midtrans.md`, `resident-guest.md`, `operational-maintenance.md`)
+- `PA/docs/00_overview/ARCHITECTURE.md`, `PA/docs/01_guides/PANDUAN_PENULISAN.md`, `PA/docs/02_reference/TEMPLATE_BASELINE.md`, `PA/docs/02_reference/DAFTAR_PUSTAKA.md`, `PA/docs/System design/DAFTAR_FITUR.md`
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `PA/docs/03_logs/PROGRESS_LOG.md`, `Docs/00_overview/STATE.md`, `PA/docs/00_overview/STATE.md`
+**Belum selesai / next steps:**
+- Melengkapi isi BAB 4–5 dan halaman prelim di `PA/latex/` saat memasuki fase implementasi/Buku PA.
+
+---
+
 ## [2026-11-22 22:20] Revisi Pasca-Sidang Penguji (BAB 1–3, Modul AI ke-10, Evaluasi, & 2 Diagram Baru)
 **Status:** Selesai (seluruh revisi naskah BAB 1–3 & diagram di `PA/latex/` selesai dan terverifikasi)
 **Dikerjakan:**

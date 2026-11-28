@@ -133,10 +133,11 @@
 \SetTblrStyle{caption-text}{font=\small\itshape} % Judul caption miring & 11pt
 \SetTblrStyle{caption-halign}{c}                 % Memaksa caption rata tengah
 
-% Mematikan teks "Continued on next page" dan caption ulangan di halaman selanjutnya
+% Mematikan teks "Continued on next page" dan "(Continued)", tetapi tetap
+% mengulang caption tabel yang persis sama saat longtblr terpotong halaman.
 \DefTblrTemplate{contfoot-text}{default}{} % Hapus "Continued on next page"
 \DefTblrTemplate{conthead-text}{default}{} % Hapus "(Continued)"
-\DefTblrTemplate{capcont}{default}{}       % Hapus judul tabel ulangan
+\DefTblrTemplate{capcont}{default}{\UseTblrTemplate{caption}{default}}
 \DefTblrTemplate{contfoot}{default}{}      % Hapus ruang kosong di bawah
 \DefTblrTemplate{conthead}{default}{}      % Hapus ruang kosong di atas
 

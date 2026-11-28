@@ -8,10 +8,9 @@
 
 ## 1. Klasifikasi Arsitektur Fitur
 
-Sistem dirancang *as dynamic as possible* untuk mendukung berbagai skenario properti hunian bersama (rumah kost komersial, asrama gratis, mes karyawan, pondok pesantren):
-1. **Fitur Core (M1–M5):** Fondasi wajib aktif di semua properti.
-2. **Fitur Opsional (O1–O5):** Fitur penunjang *plug & play* yang dapat diaktifkan atau dinonaktifkan per gedung.
-3. **Lapisan Ekstensi AI (Adapter):** Asisten AI berbasis protokol MCP yang hidup di atas modul bisnis sebagai adaptor analitik *read-only*.
+Sistem dirancang *as dynamic as possible* untuk mendukung berbagai skenario properti hunian bersama (rumah kost komersial, asrama gratis, mes karyawan, pondok pesantren) dalam **10 modul terenkapsulasi (4 Modul Core + 6 Modul Opsional)**:
+1. **Modul Core (`M1–M4` + tampilan `Occupancy Dashboard`):** Fondasi wajib aktif di semua properti.
+2. **Modul Opsional (`O1–O6` — Plug & Play per Gedung):** Enam modul penunjang yang dapat diaktifkan atau dinonaktifkan per gedung, meliputi `Finance & Billing` (`O1`), `Maintenance & Facility` (`O2`), `Asset & Inventory` (`O3`), `Guest Logging` (`O4`), `Notification Service` (`O5`), dan **`AI / MCP Assistant` (`O6`)**.
 
 ---
 
@@ -45,23 +44,24 @@ Sistem dirancang *as dynamic as possible* untuk mendukung berbagai skenario prop
 
 ---
 
-## 4. Lapisan Ekstensi AI (External Adapter Layer)
+## 4. Modul Opsional ke-6: Asisten Kecerdasan Buatan (`O6 · AI / MCP Assistant`)
 
-| Kode | Nama Fitur | Komponen | Aturan Bisnis & Fungsionalitas | Posisi Arsitektur |
+| Kode | Nama Fitur | Modul Domain | Aturan Bisnis & Fungsionalitas | Posisi Arsitektur |
 |---|---|---|---|---|
-| **F17** | **Asisten Cerdas Analitik** | MCP Server Adapter | Layanan query analitik *read-only* bagi Asisten AI berbasis protokol Model Context Protocol (JSON-RPC) untuk menjawab pertanyaan okupansi, ketersediaan, keuangan, dan tiket komplain. | Hidup di atas modul bisnis; tidak mengotori tabel bisnis inti. |
+| **F17** | **Asisten Cerdas Analitik** | `AI / MCP Assistant` (`O6` — Opsional) | Layanan kueri analitik *read-only* bagi Asisten AI berbasis protokol Model Context Protocol (JSON-RPC 2.0) untuk menjawab pertanyaan okupansi, ketersediaan, keuangan, dan tiket komplain sesuai hak gedung (`building_id`). | Modul ke-10 mandiri (*stateless read-only*) yang membaca data melalui *Query Gateway* tanpa menambah tabel transaksi bisnis. |
 
 ---
 
 ## 5. Hubungan Fitur dengan Alur BPMN
-Seluruh fitur di atas terhubung langsung dengan 8 Alur Proses Bisnis di folder:
-`PA/docs/System design/BPMN/`
+Seluruh fitur di atas terhubung langsung dengan Alur Proses Bisnis di folder:
+`PA/docs/System design/02-BPMN/`
 * F03, F04, F05, F06, F07 $\rightarrow$ `01_alokasi_penempatan_hunian/`
-* F08, F09, F10 $\rightarrow$ `02_penagihan_pembayaran/`
+* F08, F09, F10 $\rightarrow$ `02_penagihan_pembayaran/` (serta `10_pembatalan_sewa_dan_refund/` untuk pembatalan & refund semi-manual)
 * F12 $\rightarrow$ `03_laporan_kerusakan_fasilitas/`
 * F13 $\rightarrow$ `04_pemeliharaan_rutin_berkala/`
 * F11 $\rightarrow$ `05_pengeluaran_operasional/`
 * F15 $\rightarrow$ `06_pengawasan_buku_tamu/`
 * F01, F02 $\rightarrow$ `07_pengaturan_hak_akses_dinamis/`
 * F14 $\rightarrow$ `08_pendataan_inventaris_aset/`
+* F17 $\rightarrow$ `09_konsultasi_ai_mcp/`
 * F16 $\rightarrow$ Terpasang sebagai event listener di Alur 01, 02, 03, 04.

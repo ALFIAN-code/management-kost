@@ -2,7 +2,7 @@
 
 > **⚠️ DIAFKAN 2026-10-18.** File ini tidak lagi menjadi sumber nomor sitasi naskah.
 > Nomor `[10]–[13]` di sini bentrok dengan pemakaian naskah (previous work vs jurnal).
-> Sumber resmi sekarang: `PA/docs/modules/referensi/DAFTAR_PUSTAKA_LENGKAP.md`.
+> Sumber resmi sekarang: `PA/latex/refs/references.bib` (format IEEE via `IEEEtranN.bst`, 28 entri).
 > File ini dipertahankan hanya sebagai catatan historis kisikan literatur September 2025.
 
 ---

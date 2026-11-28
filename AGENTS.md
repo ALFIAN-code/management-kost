@@ -1,7 +1,7 @@
 # AI Agent Rules — PA-Management-kost (Federated)
 
 > File ini WAJIB dibaca AI di **setiap awal sesi**, sebelum menulis kode/naskah apa pun.
-> Alasan: AI tidak punya ingatan antar sesi. Folder `Docs/` + `PA/docs/` + `Project/docs/` adalah pengganti ingatan — sumber kebenaran (source of truth).
+> Alasan: AI tidak punya ingatan antar sesi. Folder `Docs/` + `PA/docs/` + `PA/latex/` + `Project/docs/` adalah pengganti ingatan — sumber kebenaran (source of truth).
 
 ## 0. Prinsip Dasar
 
@@ -10,7 +10,10 @@
 3. **Log append-only.** `PROGRESS_LOG.md`, `CHANGELOG.md`, `DECISIONS.md` tambah entry baru, jangan timpa/hapus.
 4. **Perubahan besar butuh persetujuan eksplisit** (L1 Supervised default).
 5. **Jangan copy-paste mentah.** Selective copy sesuai stack (lihat AGENTS.md:7 template v3).
-6. **Pusat Desain Sistem (Single Source of Truth):** Seluruh perancangan sistem (Daftar Fitur, BPMN, DFD, ERD, dan Arsitektur) WAJIB dicatat terpusat di `PA/docs/System design/`. Dilarang menyebarkan draf versi lain di luar folder ini agar tidak terjadi multi-tafsir. Setiap keputusan yang disetujui user dalam diskusi WAJIB otomatis langsung dicatat ke `PA/docs/System design/` dan `Docs/03_logs/DECISIONS.md` pada turn yang sama.
+6. **Single Source of Truth PA:**
+   - **Desain Sistem & Diagram:** `PA/docs/System design/` (Daftar Fitur F01–F17, 9+ alur `02-BPMN/`, Use Case, DFD, ERD, Flowchart Evaluasi, dan Arsitektur). Dilarang menyebarkan draf desain versi lain di luar folder ini.
+   - **Naskah & Referensi PA:** `PA/latex/` (`chapters/bab1.tex`–`bab5.tex`, `refs/references.bib`, `config/variables.tex`). Dilarang menduplikasi draf naskah aktif di luar `PA/latex/`.
+   - Setiap keputusan desain/arsitektur yang disetujui user dalam diskusi WAJIB dicatat ke `PA/docs/System design/` dan `Docs/03_logs/DECISIONS.md` pada turn yang sama (setelah konfirmasi L1 untuk perubahan `DECISIONS.md`).
 
 ---
 
@@ -22,7 +25,7 @@ Baca berurutan, jangan dilompat:
 2. `Docs/00_overview/STATE.md` → ringkasan 1 halaman (fase, progress, blocker).
 3. `Docs/00_overview/ARCHITECTURE.md` → **hub federasi**: tentukan scope task.
 4. **Routing (pilih satu):**
-   - **Task PA (naskah):** → baca `PA/docs/03_logs/PROGRESS_LOG.md` → `PA/docs/00_overview/STATE.md` → `PA/docs/00_overview/ARCHITECTURE.md` → `PA/docs/01_guides/PANDUAN_PENULISAN.md` → `PA/docs/02_reference/SKILL_BLOCKERS.md` → modul `PA/docs/modules/bab*/` yang relevan.
+   - **Task PA (naskah/desain):** → baca `PA/docs/03_logs/PROGRESS_LOG.md` → `PA/docs/00_overview/STATE.md` → `PA/docs/00_overview/ARCHITECTURE.md` → `PA/docs/01_guides/PANDUAN_PENULISAN.md` → `PA/docs/02_reference/SKILL_BLOCKERS.md` → `PA/latex/chapters/bab*.tex` + `PA/latex/refs/references.bib` + `PA/docs/System design/`.
    - **Task Project (kode):** → baca `Project/docs/00_overview/STATE.md` → `Project/docs/00_overview/ARCHITECTURE.md` → pilih `backend-wismaamalgorontalo/docs/` ATAU `fe_wisma_amal_gorontalo/docs/` → modul yang relevan.
 5. `Docs/00_overview/STACK.md` → cek stack (Laravel 11 modular + Flutter BLoC).
 6. `Docs/03_logs/DECISIONS.md` → cek ADR yang membatasi pendekatan (modulith, Scrum, numeric citation).
@@ -46,7 +49,7 @@ Baca berurutan, jangan dilompat:
 5. **SETELAH ACC** — Terapkan perubahan, lalu tampilkan AFTER kalau diminta.
 
 **Dilarang keras:**
-- Menulis/menimpa `PA/docs/modules/bab*/README.md` atau dokumen naskah lain tanpa ACC eksplisit.
+- Menulis/menimpa `PA/latex/chapters/bab*.tex` atau dokumen naskah lain di `PA/latex/` tanpa ACC eksplisit.
 - Mengganti teks dengan "ringkasan perubahan" alih-alih "teks penuh before-after".
 - Menerapkan banyak bab sekaligus. **Satu bab satu putaran.** Kalau user minta lanjut ke bab berikutnya, bab sebelumnya harus sudah di-ACC.
 - Mengarang isi draft yang belum pernah ditampilkan ke user.
@@ -66,9 +69,9 @@ Baca berurutan, jangan dilompat:
 | Jenis perubahan | Dokumen yang diupdate |
 |---|---|
 | Struktur global / federasi | `Docs/00_overview/ARCHITECTURE.md` + `Docs/modules/*` |
-| Naskah PA (BAB) | `PA/docs/modules/bab*/` + `PA/docs/00_overview/STATE.md` |
-| Aturan tulis / template | `PA/docs/01_guides/PANDUAN_PENULISAN.md` / `02_reference/TEMPLATE_BASELINE.md` |
-| Jurnal / pustaka | `PA/docs/02_reference/TABEL_JURNAL.md` + `DAFTAR_PUSTAKA.md` |
+| Naskah PA (BAB) | `PA/latex/chapters/bab*.tex` + `PA/docs/00_overview/STATE.md` |
+| Aturan tulis / template | `PA/docs/01_guides/PANDUAN_PENULISAN.md` / `PA/docs/02_reference/TEMPLATE_BASELINE.md` |
+| Jurnal / pustaka | `PA/latex/refs/references.bib` + `PA/docs/02_reference/TABEL_JURNAL.md` |
 | Kode backend | `Project/backend-wismaamalgorontalo/docs/modules/*.md` + `02_reference/*` jika schema/API berubah + `KNOWLEDGE_BASE.md` (living) |
 | Kode frontend | `Project/fe_wisma_amal_gorontalo/docs/modules/*.md` |
 | Desain Sistem (Fitur, BPMN, DFD, ERD) | `PA/docs/System design/*` + `Docs/03_logs/DECISIONS.md` |
@@ -120,6 +123,11 @@ Baca berurutan, jangan dilompat:
   - `install (FE):` `flutter pub get` di `Project/fe_wisma_amal_gorontalo`
   - `analyze (FE):` `flutter analyze`
   - `generate (FE):` `dart run build_runner build --delete-conflicting-outputs`
+  - `pdf proposal (PA):` `make proposal-v2` di `PA/latex`
+  - `pdf review (PA):` `make review-pdf` di `PA/latex`
+  - `docx review (PA):` `make docx` di `PA/latex`
+  - `pdf buku (PA):` `make buku` di `PA/latex`
+  - `render diagram HTML (PA):` `python3 PA/latex/scripts/figures_to_images.py --render`
 - **Area terlarang tanpa izin:** `modules_statuses.json`, Midtrans keys, `DECISIONS.md`, schema DB final
 - **Path boilerplate:** `/Users/allvvnt/alfianSpace/files/agent-docs-template-v3`
 

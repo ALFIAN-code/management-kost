@@ -29,5 +29,5 @@ flowchart LR
 ## Link Detail
 - Kode backend: `Project/backend-wismaamalgorontalo/docs/modules/resident.md`
 - Kode frontend: `Project/fe_wisma_amal_gorontalo/docs/modules/resident.md`
-- Naskah PA: `PA/docs/modules/bab3-resident.md`
+- Naskah PA: `PA/latex/chapters/bab3.tex` + `PA/docs/System design/`
 - Skenario uji: proposal Bab 3.3.8 (13 skenario: akun, login, update penghuni, input tamu)

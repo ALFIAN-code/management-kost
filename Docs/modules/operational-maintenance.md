@@ -30,4 +30,4 @@ flowchart LR
 ## Link Detail
 - Kode backend: `Project/backend-wismaamalgorontalo/docs/modules/maintenance.md` + `inventory.md`
 - Kode frontend: `Project/fe_wisma_amal_gorontalo/docs/modules/maintenance.md`
-- Naskah PA: `PA/docs/modules/bab3-operational.md`
+- Naskah PA: `PA/latex/chapters/bab3.tex` + `PA/docs/System design/`

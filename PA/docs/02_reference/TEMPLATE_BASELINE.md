@@ -1,56 +1,36 @@
-# Template Baseline — Hasil Parse Template Kampus
+# Template Baseline — Template Resmi LaTeX PA PENS (`PA/latex/`)
 
-> Baseline format docx (dari `PA/old-files/PROPOSAL PROYEK AKHIR _ A4.docx.pdf` + 3 PDF lain). Dipakai sebagai acuan `python-docx` generate + `validate_thesis_docx.py`.
+> Acuan format dokumen resmi berbasis repository **`jhiven/buku-pa-pens-latex`** yang telah dikonfigurasi di `PA/latex/`. Menggantikan alur baseline Word/Pandoc lama.
 
-**Terakhir diupdate:** 2025-09-19
-**Sumber:** 4 PDF proposal (A4)
+**Terakhir diupdate:** 2026-11-28
+**Sumber:** Template `buku-pa-pens-latex` + sinkronisasi `PA/master/Naskah Proyek Akhir 1.0.pdf`
 
-## Kertas & Layout (asumsi dari PDF A4)
+## Kertas & Layout (Diatur di `PA/latex/config/` & `formats/`)
 
-| Elemen | Nilai | Catatan |
+| Elemen | Nilai | Lokasi Konfigurasi |
 |---|---|---|
-| Kertas | A4 (21 x 29.7 cm) | Dari nama file `A4.docx.pdf` |
-| Font body | Times New Roman 12 (asumsi — verifikasi dari docx asli) |  |
-| Spasi | 1.5 (asumsi) |  |
-| Heading BAB | Caps, bold, center: `BAB 1 PENDAHULUAN` |  |
-| Sub-heading | `1.1 Latar Belakang` bold |  |
-| Nomor halaman | Bawah, Daftar Isi romawi (i, ii...), BAB arab (1, 2...) |  |
+| Kertas | A4 (`a4paper`) | `formats/format_*.tex` |
+| Font body & tabel | Times (`mathptmx`) 12pt body, 11pt (`\small`) isi tabel | `config/packages.tex`, `config/fonts.tex`, `config/formatting.tex` |
+| Spasi baris | 1.5 (`\setstretch{1.5}`), spasi 1 di dalam `tblr`/`longtblr` | `config/formatting.tex` |
+| Heading BAB & Sub-bab | `BAB I PENDAHULUAN`, `1.1 SUB-BAB`, `secnumdepth=2` | `config/formatting.tex` |
+| Nomor halaman | Romawi kecil (prelim), Arab (isi bab) | `main_proposal.tex`, `main_buku.tex` |
+| Tabel terpotong | `longtblr` otomatis mengulang caption yang sama via `\DefTblrTemplate{capcont}{default}{\UseTblrTemplate{caption}{default}}` | `config/formatting.tex` |
 
-> TODO: parse docx asli jika ada (bukan PDF) via `parse_docx_template.py` untuk font/margin pasti. Saat ini baseline dari PDF.
+## Identitas & Target Build (`PA/latex/Makefile`)
 
-## Style Heading untuk TOC
+- Variabel identitas (Nama, NRP, Judul PA, Pembimbing 1–2, Penguji 1–2, Prodi, Departemen) berada di `PA/latex/config/variables.tex`.
+- Penamaan file output memakai versi incremental otomatis (`_v1.0`, `_v1.1`, `_v1.2`, ...):
+  - `make proposal-v2` → `output/proposal_v2/Proposal_PA_V2_<Nama>_<NRP>_v1.x.pdf`
+  - `make progres-v2` → `output/progres_v2/Progres_PA_V2_<Nama>_<NRP>_v1.x.pdf`
+  - `make buku` → `output/buku/Buku_PA_<Nama>_<NRP>_v1.x.pdf`
+  - `make digilib` → `output/digilib/Buku_PA_Digilib_<Nama>_<NRP>_v1.x.pdf`
+  - `make review-pdf` → `output/review/Review_Proposal_PA_V2_<Nama>_<NRP>_v1.x.pdf` (highlight berwarna per penguji via `scripts/build_review_pdf.py` tanpa mengubah `chapters/bab*.tex` asli)
+  - `make docx` → `output/docx/Naskah_PA_<Nama>_<NRP>_v1.x.docx` (konversi langsung dari PDF LaTeX via `pdf2docx` di `PA/latex/.venv/`)
 
-| Style | Level | Masuk TOC? |
-|---|---|---|
-| `BAB x JUDUL` | Heading 1 | Ya |
-| `x.y Judul` | Heading 2 | Ya |
-| `x.y.z Judul` | Heading 3 | Tidak (no-outline, cegah bocor) |
-
-## Sitasi & Referensi
-
-- Body: superscript? Tidak — proposal pakai inline `[1]`. Pertahankan inline numeric.
-- Daftar Pustaka: auto-numbered `[1]..[n]`, urut kemunculan.
-
-## Cover Fields
-
-```
-LAPORAN PROYEK AKHIR
-Refactoring Sistem Manajemen Rumah Kost dengan Arsitektur Modular Monolithic Berbasis Kerangka Kerja Scrum
-Studi Kasus: Wisma Amal Gorontalo
-Nama
-NRP
-Dosen Pembimbing: Nama, gelar + NIP
-PROGRAM STUDI DIPLOMA TIGA TEKNIK INFORMATIKA
-DEPARTEMEN TEKNIK INFORMATIKA DAN KOMPUTER
-POLITEKNIK ELEKTRONIKA NEGERI SURABAYA
-Tahun
-```
-
-## Validation Scripts (dari 1-pluto1)
+## Verifikasi Sebelum Rilis
 
 ```bash
-# Cek urutan sitasi di markdown
-python scripts/validate_citation_order.py PA/docs/modules --references PA/docs/02_reference/DAFTAR_PUSTAKA.md --order bab1 bab2 bab3 bab4 bab5
-# Cek docx final
-python scripts/validate_thesis_docx.py PA/ProyekAkhir.docx --refs-auto-numbered --toc-must-contain 'BAB,1,1.1,2' --toc-must-not-contain '1.1.1' --no-outline-style 'Heading 3'
+cd /Users/allvvnt/alfianSpace/Kampus/PA-Management-kost/PA/latex
+make clean && make proposal-v2
+grep -E "Undefined|Multiply defined|Warning:|Error:" build/main_proposal_v2.log
 ```

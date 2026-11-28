@@ -1,16 +1,16 @@
 # Arsitektur Sistem — Federated Hub
 
-**Terakhir diupdate:** 2025-09-19
+**Terakhir diupdate:** 2026-11-28
 **Stack aktif:** lihat `STACK.md` di folder yang sama
 **Scope:** `PA-Management-kost` (PA skripsi + Project sistem)
 
 ## Overview
 
-**Refactoring Sistem Manajemen Rumah Kost dengan Arsitektur Modular Monolithic Berbasis Kerangka Kerja Scrum** (Studi Kasus: **Wisma Amal Gorontalo**). Proyek akhir D3 Teknik Informatika PENS yang merefaktorisasi 4 proposal previous work (Juni 2025) menjadi sistem terintegrasi utuh. Mengelola hunian sementara (kost) untuk 3 peran: **Pemilik (Owner), Pengelola (Admin), Penghuni/Calon Penghuni**. Masalah inti: pencatatan manual penghuni/kamar/reservasi/keuangan/maintenance yang tidak terstruktur, rawan human error, tanpa dashboard real-time — serta previous work yang fragmentasi (4 proposal terpisah), arsitektur inkonsisten, test lemah, frontend web hilang, payment sandbox-only.
+**Arsitektur Modular Monolithic Berbasis Event-Driven untuk Sistem Informasi Manajemen Rumah Kost Terintegrasi** (Studi Kasus: **Wisma Amal Gorontalo**). Proyek akhir Teknik Informatika PENS yang merefaktorisasi 4 proyek akhir terpisah (Juni 2025) menjadi sistem terintegrasi utuh dengan **10 modul terenkapsulasi (4 Core + 6 Opsional termasuk `O6 · AI / MCP Assistant`)**. Mengelola hunian sementara (kost) untuk 3 peran: **Pemilik (Owner), Pengelola (Admin), Penghuni/Calon Penghuni**.
 
-Sistem dibagi 4 domain layanan + core global, diimplementasi sebagai **Laravel Modules (nwidart/laravel-modules)** di backend dan **Flutter (BLoC + GetIt + AutoRoute)** di frontend — namun tetap terintegrasi dalam satu deployment. Dokumentasi skripsi (PA) dan kode (Project) difederasi via hub ini.
+Dokumentasi skripsi (PA) terpusat pada `PA/latex/` (Source of Truth naskah) serta `PA/docs/System design/` (Source of Truth desain & diagram), dan kode (Project) difederasi via hub ini.
 
-> Ringkasan 1 halaman ada di `STATE.md`. Detail per domain ada di `Project/docs/modules/*`, naskah PA aktif ada di `PA/latex/` (dengan arsip Markdown di `PA/docs/modules/*`).
+> Ringkasan 1 halaman ada di `STATE.md`. Detail per domain ada di `Project/docs/modules/*`, naskah PA aktif ada di `PA/latex/`, desain & diagram di `PA/docs/System design/`, dan arsip Markdown lama di `PA/old-files/archive-markdown-modules/`.
 
 ## Tech Stack
 
@@ -58,17 +58,20 @@ PA-Management-kost/
 │
 ├── PA/                                # SKRIPSI
 │   ├── latex/                         # SOURCE OF TRUTH NASKAH AKTIF (buku-pa-pens-latex)
+│   │   ├── chapters/bab1.tex..bab5.tex
+│   │   ├── refs/references.bib
+│   │   ├── assets/diagrams/
+│   │   └── scripts/figures_to_images.py
 │   ├── master/                        # PDF Master acuan awal (Naskah Proyek Akhir 1.0.pdf)
-│   ├── old-files/                     # 4 PDF proposal (sumber knowledge)
-│   └── docs/                          # Docs PA komprehensif
+│   ├── old-files/                     # 4 PDF proposal lama + archive-markdown-modules/ (arsip read-only)
+│   └── docs/                          # Docs panduan, log, & desain sistem PA
 │       ├── 00_overview/
 │       ├── 01_guides/PANDUAN_PENULISAN.md
 │       ├── 02_reference/DAFTAR_PUSTAKA.md, TABEL_JURNAL.md, TEMPLATE_BASELINE.md
 │       ├── 03_logs/
-│       ├── System design/             # PUSAT DESAIN SISTEM (Single Source of Truth)
-│       │   ├── DAFTAR_FITUR.md        # Spesifikasi 17 Fitur (F01–F17)
-│       │   └── BPMN/                  # Alur Proses Bisnis Terisolasi
-│       └── modules/bab1..bab5/        # Arsip/referensi Markdown per BAB + full_draft.md
+│       └── System design/             # SOURCE OF TRUTH DESAIN & DIAGRAM
+│           ├── DAFTAR_FITUR.md        # Spesifikasi 17 Fitur (F01–F17)
+│           └── 02-BPMN/               # Alur Proses Bisnis Terisolasi (01–10)
 
 │
 └── Project/                           # KODE
@@ -133,45 +136,38 @@ flowchart TD
   Finance -.->|Event: Tagihan/Lunas| Notif
 ```
 
-## Daftar Modul (Index Federasi Dinamis — ADR-008 & ADR-009)
+## Daftar Modul (Index Federasi Dinamis — 10 Modul: 4 Core + 6 Opsional)
 
-> **Aturan modular:** Sistem didesain *technology-agnostic* dan *as dynamic as possible*.
-> - **Modul Core:** Selalu aktif di semua skenario properti (kost, asrama, mes, pondok).
-> - **Modul Opsional:** Dapat diaktifkan/dinonaktifkan per gedung.
-> - **Lapisan AI (MCP Adapter - ADR-009):** Hidup **di atas** modul-modul bisnis sebagai adaptor query cerdas *read-only*. MCP bukan domain bisnis inti dan tidak masuk ke dokumen data/ERD operasional.
+> **Aturan modular:** Sistem didesain *technology-agnostic* dan *as dynamic as possible* (lihat `PA/latex/chapters/bab3.tex` & `PA/docs/System design/DAFTAR_FITUR.md`).
+> - **4 Modul Core (Wajib):** Selalu aktif di semua skenario properti (kost, asrama, mes, pondok), dilengkapi tampilan `Occupancy Dashboard`.
+> - **6 Modul Opsional (Plug & Play):** Dapat diaktifkan/dinonaktifkan per gedung (`Finance`, `Maintenance`, `Inventory`, `Guest`, `Notification`, dan `O6 · AI / MCP Assistant`).
 
 ### Modul Core (Wajib)
 
 | Modul | Domain | Tanggung Jawab Utama | Sifat |
 |---|---|---|---|
-| **User & Access Control** | Core | Akun, biodata, dan **Dynamic RBAC** (permission sets bawaan + pembuatan custom role dinamis). | Wajib |
-| **Property & Building** | Core | Konfigurasi properti/gedung multi-lokasi dan kebijakan dasar gedung. | Wajib |
-| **Room Management** | Core | Master data fisik unit kamar (lantai, nomor, tipe, kapasitas maksimal). Terpisah dari jadwal. | Wajib |
-| **Occupancy & Schedule** | Core | Alokasi dinamis orang $\leftrightarrow$ kamar $\leftrightarrow$ rentang waktu huni, validasi anti-bentrok kuota/jadwal. | Wajib |
-| **Occupancy Dashboard** | Core | Monitoring status hunian dan ketersediaan unit secara real-time. | Wajib |
+| **User & Access Control** | Core (`M1`) | Akun, biodata, dan **Dynamic RBAC** (permission sets bawaan + pembuatan custom role dinamis). | Wajib |
+| **Property & Building** | Core (`M2`) | Konfigurasi properti/gedung multi-lokasi dan kebijakan dasar gedung. | Wajib |
+| **Room Management** | Core (`M3`) | Master data fisik unit kamar (lantai, nomor, tipe, kapasitas maksimal). Terpisah dari jadwal. | Wajib |
+| **Occupancy & Schedule** | Core (`M4`) | Alokasi dinamis orang $\leftrightarrow$ kamar $\leftrightarrow$ rentang waktu huni, anti-bentrok kuota/jadwal, serta tampilan *Occupancy Dashboard* real-time. | Wajib |
 
-### Modul Opsional (Toggleable)
+### Modul Opsional (Plug & Play per Gedung)
 
 | Modul | Domain | Tanggung Jawab Utama | Skenario Penggunaan |
 |---|---|---|---|
-| **Finance & Billing** | Keuangan | Penerbitan tagihan (*invoice*), verifikasi pembayaran, denda keterlambatan, dan pencatatan pengeluaran operasional (*expenses*). | Aktif untuk kost/komersial; Nonaktif untuk asrama/mes/pondok gratis. |
-| **Maintenance & Facility** | Operasional | Tiket laporan kerusakan fasilitas oleh penghuni dan jadwal perawatan rutin berkala fasilitas gedung. | Aktif jika properti membutuhkan sistem penanganan komplain & servis terjadwal. |
-| **Asset & Inventory** | Operasional | Pencatatan aset barang per kamar/gedung dan kondisi kelayakannya. | Aktif jika properti mendata detail inventaris per unit. |
-| **Guest Logging** | Hunian | Pencatatan buku tamu berkunjung/menginap + opsi penarikan tarif tamu jika Finance aktif. | Aktif jika properti memberlakukan pengawasan tamu ketat. |
-| **Notification Service** | Komunikasi | Otomasi pengiriman pengingat tagihan/tiket ke kanal eksternal (WhatsApp/Email/SMS). | Aktif jika gateway pengiriman pesan dihubungkan. |
-
-### Lapisan Ekstensi AI (External Adapter Layer — ADR-009)
-
-| Komponen | Protokol | Fungsi | Posisi Arsitektur |
-|---|---|---|---|
-| **MCP Server Adapter** | JSON-RPC 2.0 (Model Context Protocol) | Menjawab pertanyaan analitik AI (okupansi, status kamar, komplain, keuangan) secara *read-only* dengan pembatasan hak gedung. | Di atas domain bisnis; mengonsumsi query modul internal; tidak menyimpan data bisnis mandiri. |
+| **Finance & Billing** | Opsional (`O1`) | Penerbitan tagihan (*invoice*), verifikasi pembayaran Midtrans SNAP/manual, *refund*, denda keterlambatan, dan pengeluaran operasional (*expenses*). | Aktif untuk kost/komersial; Nonaktif untuk asrama/mes/pondok gratis. |
+| **Maintenance & Facility** | Opsional (`O2`) | Tiket laporan kerusakan fasilitas oleh penghuni dan jadwal perawatan rutin berkala fasilitas gedung. | Aktif jika properti membutuhkan sistem penanganan komplain & servis terjadwal. |
+| **Asset & Inventory** | Opsional (`O3`) | Pencatatan aset barang per kamar/gedung dan kondisi kelayakannya. | Aktif jika properti mendata detail inventaris per unit. |
+| **Guest Logging** | Opsional (`O4`) | Pencatatan buku tamu berkunjung/menginap + opsi penarikan tarif tamu jika Finance aktif. | Aktif jika properti memberlakukan pengawasan tamu ketat. |
+| **Notification Service** | Opsional (`O5`) | Otomasi pengiriman pengingat tagihan/tiket ke kanal eksternal (WhatsApp/Email/SMS). | Aktif jika gateway pengiriman pesan dihubungkan. |
+| **AI / MCP Assistant** | Opsional (`O6`) | Layanan kueri analitik *read-only* berbasis *Model Context Protocol* (JSON-RPC 2.0) melalui *Module Gateway* & penyaringan `building_id`, tanpa tabel transaksi tambahan. | Aktif jika pemilik/pengelola membutuhkan asisten analitik AI. |
 
 
 ## Integrasi Eksternal
 
 | Service | Fungsi | Auth | Docs |
 |---|---|---|---|
-| Keycloak IAM | Single Sign-On (SSO), OpenID Connect Identity Provider, Social Identity Broker | OIDC / JWKS (RS256) | `PA/docs/modules/bab2/README.md` |
+| Keycloak IAM | Single Sign-On (SSO), OpenID Connect Identity Provider, Social Identity Broker | OIDC / JWKS (RS256) | `PA/latex/chapters/bab2.tex` |
 | Midtrans | Payment gateway, Snap token, callback settlement | Server Key | `Project/backend/docs/02_reference/midtrans.md` |
 | Open-WA / Fonnte | Notifikasi WhatsApp otomatis (tagihan, jatuh tempo) | API Key | `Project/backend/docs/02_reference/notifikasi.md` |
 | Scramble | Auto API docs `/docs/api` | Sanctum | `Project/backend/docs/02_reference/api-reference.md` |
@@ -190,7 +186,7 @@ flowchart TD
 ## Catatan Penting untuk AI / Dev Baru
 
 - **Jangan buat file docs baru tanpa L1.** Federasi sudah ada: tiap edit harus update `Docs/03_logs/PROGRESS_LOG.md` + `Docs/00_overview/STATE.md`.
-- **Source-first untuk PA:** klaim di `PA/docs/modules/bab*.md` wajib jejak ke `Project/backend/Modules/*` atau `Project/fe/lib/*`. Tanpa bukti -> `[CODE EVIDENCE NEEDED]`.
+- **Source-first untuk PA:** klaim di `PA/latex/chapters/bab*.tex` wajib jejak ke `Project/backend/Modules/*`, `Project/fe/lib/*`, atau entri `PA/latex/refs/references.bib`. Tanpa bukti -> `[CODE EVIDENCE NEEDED]`.
 - **Status sebenarnya** ada di `Project/backend/modules_statuses.json` (Room, Resident, Finance, Maintenance, Inventory aktif).
 - **Istilah konsisten** lihat `Docs/01_guides/GLOSSARY.md` (Wisma Amal, Modulith, Penghuni vs Pengelola).
 - **Scrum 4 sprint** Maret-Juni 2025: Login → Kamar/Reservasi → Penghuni → Keuangan/Operasional. Lihat `Docs/01_guides/WORKFLOW.md`.

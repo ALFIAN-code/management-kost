@@ -1,6 +1,6 @@
 # Module: [Nama Modul]
 
-> Template untuk modul di `Docs/modules/` — pointer high-level. Detail implementasi ada di `Project/*/docs/modules/` dan `PA/docs/modules/`.
+> Template untuk modul di `Docs/modules/` — pointer high-level. Detail implementasi ada di `Project/*/docs/modules/` dan naskah PA di `PA/latex/`.
 
 **Status:** Planned / WIP / Done
 **Owner:** [PA / Project/backend / Project/fe]
@@ -18,4 +18,4 @@
 ## Link Detail
 - Kode backend: `Project/backend-wismaamalgorontalo/docs/modules/[nama].md`
 - Kode frontend: `Project/fe_wisma_amal_gorontalo/docs/modules/[nama].md`
-- Naskah PA: `PA/docs/modules/bab3-[nama].md`
+- Naskah PA: `PA/latex/chapters/bab3.tex` + `PA/docs/System design/`
