@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-11-28 21:30] Adaptasi Desain & Interaksi KostFlow pada Flutter Web dan Tema Login Keycloak 26
+**Status:** Selesai
+**Dikerjakan:**
+- **Design System & Dark Mode (`Project/frontend/`):** Membuat `kost_palette.dart` (`ThemeExtension<KostPalette>` light `#F4F4F6`/`#111113`/`#F5A623` dan dark `#0F0F12`/`#18181B`/`#F4F4F5`), `ui_preferences.dart` (state Mode Terang/Gelap & sidebar expand/collapse), memperbarui `app_colors.dart`, `app_theme.dart`, `main.dart`, dan `web/index.html` (`Plus Jakarta Sans` & `Inter`).
+- **Shared Widgets & Shell Interaktif:** Membuat `kost_logo.dart`, `kost_board_card.dart` (`KostBoardCard` hover lift, `KostFilterPill`, `KostDualBadge`, `KostToast`), `kost_promo_card.dart`, serta merancang ulang `app_shell_scaffold.dart` (sidebar terkategori `256px ↔ 76px`, toggle tema di footer, editorial header + filter bar).
+- **SSO & Seluruh Halaman Sprint 1:** Merancang ulang `login_page.dart` (split obsidian/surface), `oidc_callback_page.dart`, `dashboard_home_page.dart` (papan Kanban 3 kolom + modal detail kamar + promo card), `buildings_page.dart`, `rooms_page.dart`, `occupancies_page.dart`, `catalog_booking_page.dart` (validasi min durasi real-time di modal), `rbac_page.dart` (Role Builder 2 kolom + deduplikasi badge role), dan `profile_page.dart` (kartu identitas + form biodata).
+- **Tema Login Custom Keycloak 26:** Membuat tema `kostflow` (`Project/infra/keycloak/themes/kostflow/`) berbasis `keycloak.v2`, mounting di `docker-compose.yml`, update `realm-export.json` serta live realm `kost-management` (`loginTheme: kostflow`).
+- **Pengujian & Screenshot:** Menambahkan `test/kostflow_interactions_test.dart`; `flutter analyze` 0 issue, `flutter test` **24/24 lulus**, build release sukses. 9 screenshot live UI (`kf_01`–`kf_08` & `kf_10`) berhasil ditangkap dan diinspeksi sebelum pengguna menghentikan subagent browser pada halaman Katalog untuk kontrol manual.
+**File yang diubah:**
+- `Project/frontend/{web/index.html,lib/main.dart,lib/core/theme/**,lib/modules/**,test/kostflow_interactions_test.dart}`
+- `Project/infra/{docker-compose.yml,keycloak/realm-export.json,keycloak/themes/kostflow/**}`
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjutkan ke Sprint 2 (`finance` + Midtrans) atau ambil 2 screenshot tersisa (`kf_09_catalog`, `kf_11_profile`) setelah pengguna selesai memeriksa browser.
+**Catatan/masalah:**
+- Setelah meninjau 9 screenshot, jarak spasi baris bawah `_UnitTile` (`dashboard_home_page.dart`) dan lebar penuh kartu user RBAC (`rbac_page.dart`) disempurnakan lalu di-rebuild ke `build/web`.
+
+---
+
 ## [2026-11-28 18:52] Unit Test Lengkap Backend & Frontend, Uji Live E2E API, & QA UI Browser Sprint 1
 **Status:** Selesai
 **Dikerjakan:**

@@ -2,6 +2,24 @@
 
 ---
 
+## [2026-11-28 21:30] Adaptasi Desain & Interaksi KostFlow pada Flutter Web dan Tema Login Keycloak 26
+
+**Status:** Selesai
+**Dikerjakan:**
+- Menerapkan sistem token & Light/Dark mode `KostFlow` (`kost_palette.dart`, `ui_preferences.dart`, `app_theme.dart`), shared components (`kost_logo.dart`, `kost_board_card.dart`, `kost_promo_card.dart`), serta `app_shell_scaffold.dart` dengan sidebar terkategori `256px ↔ 76px` dan header editorial.
+- Merancang ulang seluruh halaman Sprint 1 (`login_page.dart`, `oidc_callback_page.dart`, `dashboard_home_page.dart` papan Kanban 3 kolom + modal detail kamar, `buildings_page.dart`, `rooms_page.dart`, `occupancies_page.dart`, `catalog_booking_page.dart`, `rbac_page.dart` Role Builder 2 kolom, `profile_page.dart`).
+- Menambahkan tema login custom Keycloak 26 `kostflow` (`Project/infra/keycloak/themes/kostflow/`) di `docker-compose.yml` dan realm `kost-management`.
+- Menambahkan `test/kostflow_interactions_test.dart`; `flutter analyze` 0 issue, `flutter test` **24/24 lulus**, build release sukses. 9 screenshot live direkam & diinspeksi sebelum browser diambil alih pengguna.
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjut ke **Sprint 2** (`finance` + Midtrans) setelah pengguna selesai meninjau browser.
+**Catatan/masalah:**
+- Menambahkan polish spasi `_UnitTile` dan lebar penuh kartu user RBAC lalu mem-build ulang `build/web`.
+
+---
+
 ## [2026-11-28 18:52] Unit Test Lengkap Backend & Frontend, Uji Live E2E API, & QA UI Browser Sprint 1
 
 **Status:** Selesai

@@ -4,6 +4,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/ui_preferences.dart';
 import 'modules/auth/presentation/bloc/auth_bloc.dart';
 import 'modules/auth/presentation/bloc/auth_event.dart';
 import 'modules/auth/presentation/bloc/auth_state.dart';
@@ -50,11 +51,18 @@ class KostManagementApp extends StatelessWidget {
             _appRouter.replaceAll([const LoginRoute()]);
           }
         },
-        child: MaterialApp.router(
-          title: 'Sistem Manajemen Kost',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          routerConfig: _appRouter.config(),
+        child: ListenableBuilder(
+          listenable: UiPreferences.instance,
+          builder: (context, _) {
+            return MaterialApp.router(
+              title: 'KostFlow — Sistem Manajemen Rumah Kost',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: UiPreferences.instance.themeMode,
+              routerConfig: _appRouter.config(),
+            );
+          },
         ),
       ),
     );

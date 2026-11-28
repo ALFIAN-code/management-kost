@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/kost_palette.dart';
 import '../../../building/presentation/cubit/building_context_cubit.dart';
 import '../../../shared/presentation/widgets/app_button.dart';
 import '../../../shared/presentation/widgets/app_empty_state.dart';
 import '../../../shared/presentation/widgets/app_shell_scaffold.dart';
 import '../../../shared/presentation/widgets/app_status_badge.dart';
+import '../../../shared/presentation/widgets/kost_board_card.dart';
 import '../../domain/entities/occupancy.dart';
 import '../../domain/usecases/transition_occupancy_usecase.dart';
 import '../cubit/occupancy_cubit.dart';
@@ -42,6 +42,7 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     final activeBuilding = context
         .watch<BuildingContextCubit>()
         .state
@@ -54,43 +55,71 @@ class _OccupanciesPageState extends State<OccupanciesPage> {
         listener: (_, state) {
           if (state.activeBuilding != null) _cubit.load();
         },
-        child: AppShellScaffold(
-          title: 'Manajemen Kontrak Sewa & Hunian',
-          activeRouteName: OccupanciesRoute.name,
-          body: activeBuilding == null
-              ? const AppEmptyState(message: 'Pilih gedung terlebih dahulu.')
-              : BlocBuilder<OccupancyCubit, OccupancyListState>(
-                  builder: (context, state) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        child: BlocBuilder<OccupancyCubit, OccupancyListState>(
+          builder: (context, state) {
+            return AppShellScaffold(
+              title: 'Manajemen Kontrak Sewa & Hunian',
+              activeRouteName: OccupanciesRoute.name,
+              headerFilters: activeBuilding == null
+                  ? null
+                  : _StatusFilterBar(
+                      selected: state.statusFilter,
+                      onSelect: (s) => _cubit.load(status: s),
+                    ),
+              body: activeBuilding == null
+                  ? const AppEmptyState(
+                      message: 'Pilih gedung terlebih dahulu.',
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _StatusFilterBar(
-                          selected: state.statusFilter,
-                          onSelect: (s) => _cubit.load(status: s),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
                         if (state.errorMessage != null)
-                          Text(
-                            state.errorMessage!,
-                            style: const TextStyle(color: AppColors.danger),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              state.errorMessage!,
+                              style: TextStyle(color: p.pillRoseFg),
+                            ),
                           ),
                         if (state.isLoading)
-                          const Center(child: CircularProgressIndicator())
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: CircularProgressIndicator()),
+                          )
                         else if (state.items.isEmpty)
                           const AppEmptyState(
                             message: 'Tidak ada kontrak sewa pada filter ini.',
                           )
                         else
-                          for (final occ in state.items)
-                            _OccupancyCard(
-                              occupancy: occ,
-                              onAction: (action) =>
-                                  _cubit.runAction(occ.id, action),
-                            ),
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 16,
+                            children: [
+                              for (final occ in state.items)
+                                SizedBox(
+                                  width: 480,
+                                  child: _OccupancyCard(
+                                    occupancy: occ,
+                                    onAction: (action) async {
+                                      await _cubit.runAction(occ.id, action);
+                                      if (context.mounted) {
+                                        KostToast.show(
+                                          context,
+                                          title: 'Status Kontrak Diperbarui',
+                                          subtitle:
+                                              'Transisi ${action.name} dijalankan.',
+                                          tone: KostToastTone.green,
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
                       ],
-                    );
-                  },
-                ),
+                    ),
+            );
+          },
         ),
       ),
     );
@@ -103,29 +132,32 @@ class _StatusFilterBar extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelect;
 
-  static const _statuses = <String?>[
-    null,
-    'pending_approval',
-    'pending_payment',
-    'reserved',
-    'active',
-    'completed',
-    'cancelled',
+  static const _statuses = <(String?, String)>[
+    (null, 'Semua'),
+    ('pending_approval', 'Menunggu Persetujuan'),
+    ('pending_payment', 'Menunggu Pembayaran'),
+    ('reserved', 'Dipesan'),
+    ('active', 'Aktif'),
+    ('completed', 'Selesai'),
+    ('cancelled', 'Dibatalkan'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final s in _statuses)
-          ChoiceChip(
-            label: Text(s ?? 'Semua'),
-            selected: selected == s,
-            onSelected: (_) => onSelect(s),
-          ),
-      ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final item in _statuses) ...[
+            KostFilterPill(
+              label: item.$2,
+              selected: selected == item.$1,
+              onTap: () => onSelect(item.$1),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -138,40 +170,83 @@ class _OccupancyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.sm,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+    final p = context.kost;
+    return KostBoardCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: p.iconWell,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.assignment_turned_in_outlined,
+                  size: 18,
+                  color: p.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Periode: ${occupancy.startDate} → ${occupancy.endDate}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: p.textPrimary,
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    AppStatusBadge(status: occupancy.status),
+                    Text(
+                      'ID: ${occupancy.id.substring(0, occupancy.id.length > 8 ? 8 : occupancy.id.length)}',
+                      style: TextStyle(fontSize: 11, color: p.textMuted),
+                    ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text('Tarif disepakati: Rp ${occupancy.agreedPrice}/bln'),
-              ],
-            ),
-            Wrap(
-              spacing: AppSpacing.sm,
-              children: _actionsForStatus(occupancy.status),
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(width: 8),
+              AppStatusBadge(status: occupancy.status),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Divider(color: p.border),
+          ),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tarif Disepakati',
+                    style: TextStyle(fontSize: 11, color: p.textMuted),
+                  ),
+                  Text(
+                    'Tarif disepakati: Rp ${occupancy.agreedPrice}/bln',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: p.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(spacing: 8, children: _actionsForStatus(occupancy.status)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -185,7 +260,7 @@ class _OccupancyCard extends StatelessWidget {
         ),
         AppButton(
           label: 'Tolak',
-          variant: AppButtonVariant.secondary,
+          variant: AppButtonVariant.danger,
           onPressed: () => onAction(OccupancyTransitionAction.reject),
         ),
       ],

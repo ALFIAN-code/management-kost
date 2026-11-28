@@ -39,6 +39,7 @@ services:
       - "${KEYCLOAK_PORT:-8080}:8080"
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak/themes/kostflow:/opt/keycloak/themes/kostflow:ro
 
   backend:
     profiles: ["full"]

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/kost_palette.dart';
 
 class AppStatusBadge extends StatelessWidget {
   const AppStatusBadge({super.key, required this.status});
@@ -9,73 +8,85 @@ class AppStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _styleForStatus(status);
+    final p = context.kost;
+    final style = _styleForStatus(status, p);
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: style.background,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        style.label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: style.foreground,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: style.foreground,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            style.label,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: style.foreground,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  _BadgeStyle _styleForStatus(String raw) {
+  _BadgeStyle _styleForStatus(String raw, KostPalette p) {
     return switch (raw.toLowerCase()) {
-      'available' => const _BadgeStyle(
+      'available' => _BadgeStyle(
         label: 'Tersedia',
-        background: Color(0xFFDCFCE7),
-        foreground: AppColors.success,
+        background: p.pillGreenBg,
+        foreground: p.pillGreenFg,
       ),
-      'occupied' || 'active' => const _BadgeStyle(
+      'occupied' || 'active' => _BadgeStyle(
         label: 'Terisi / Aktif',
-        background: AppColors.primarySoft,
-        foreground: AppColors.primaryDark,
+        background: p.pillBlueBg,
+        foreground: p.pillBlueFg,
       ),
-      'reserved' => const _BadgeStyle(
+      'reserved' => _BadgeStyle(
         label: 'Dipesan',
-        background: Color(0xFFFEF3C7),
-        foreground: AppColors.warning,
+        background: p.pillAmberBg,
+        foreground: p.pillAmberFg,
       ),
-      'pending_approval' => const _BadgeStyle(
+      'pending_approval' => _BadgeStyle(
         label: 'Menunggu Persetujuan',
-        background: Color(0xFFFEF3C7),
-        foreground: AppColors.warning,
+        background: p.pillAmberBg,
+        foreground: p.pillAmberFg,
       ),
-      'pending_payment' => const _BadgeStyle(
+      'pending_payment' => _BadgeStyle(
         label: 'Menunggu Pembayaran',
-        background: Color(0xFFFFEDD5),
-        foreground: AppColors.warning,
+        background: p.pillAmberBg,
+        foreground: p.pillAmberFg,
       ),
-      'under_maintenance' => const _BadgeStyle(
+      'under_maintenance' => _BadgeStyle(
         label: 'Perawatan',
-        background: Color(0xFFFEE2E2),
-        foreground: AppColors.danger,
+        background: p.pillRoseBg,
+        foreground: p.pillRoseFg,
       ),
-      'completed' => const _BadgeStyle(
+      'completed' => _BadgeStyle(
         label: 'Selesai',
-        background: AppColors.surfaceMuted,
-        foreground: AppColors.textSecondary,
+        background: p.surfaceSubtle,
+        foreground: p.textSecondary,
       ),
       'cancelled' || 'rejected' || 'expired' => _BadgeStyle(
         label: raw.toUpperCase(),
-        background: const Color(0xFFFEE2E2),
-        foreground: AppColors.danger,
+        background: p.pillRoseBg,
+        foreground: p.pillRoseFg,
       ),
       _ => _BadgeStyle(
         label: raw,
-        background: AppColors.surfaceMuted,
-        foreground: AppColors.textSecondary,
+        background: p.surfaceSubtle,
+        foreground: p.textSecondary,
       ),
     };
   }

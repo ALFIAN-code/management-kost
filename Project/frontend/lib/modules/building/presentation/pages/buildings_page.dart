@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/kost_palette.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../shared/presentation/widgets/app_button.dart';
 import '../../../shared/presentation/widgets/app_empty_state.dart';
 import '../../../shared/presentation/widgets/app_shell_scaffold.dart';
+import '../../../shared/presentation/widgets/kost_board_card.dart';
 import '../../domain/entities/building.dart';
 import '../cubit/building_context_cubit.dart';
 import '../cubit/building_settings_cubit.dart';
@@ -42,14 +43,18 @@ class _BuildingsPageState extends State<BuildingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     final user = context.watch<AuthBloc>().state.user;
     final bState = context.watch<BuildingContextCubit>().state;
+    final canCreate =
+        user?.isOwner == true ||
+        (user?.hasPermission('building:write') ?? false);
 
     return BlocProvider.value(
       value: _settingsCubit,
       child: BlocListener<BuildingContextCubit, BuildingContextState>(
         listenWhen: (p, c) => p.activeBuilding?.id != c.activeBuilding?.id,
-        listener: (context, state) {
+        listener: (_, state) {
           if (state.activeBuilding != null) {
             _settingsCubit.load(state.activeBuilding!.id);
           }
@@ -57,26 +62,58 @@ class _BuildingsPageState extends State<BuildingsPage> {
         child: AppShellScaffold(
           title: 'Gedung & Kebijakan Operasional',
           activeRouteName: BuildingsRoute.name,
+          headerFilters: bState.buildings.isNotEmpty
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final b in bState.buildings) ...[
+                        KostFilterPill(
+                          label: '${b.code} — ${b.name}',
+                          count: b.totalRooms,
+                          selected: b.id == bState.activeBuilding?.id,
+                          onTap: () => context
+                              .read<BuildingContextCubit>()
+                              .selectBuilding(b),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
+                  ),
+                )
+              : null,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HeaderBar(
-                canCreate:
-                    user?.isOwner == true ||
-                    (user?.hasPermission('building:write') ?? false),
+                canCreate: canCreate,
                 onAddPressed: () => _showAddBuildingDialog(context),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 14),
               if (bState.errorMessage != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: Text(
-                    bState.errorMessage!,
-                    style: const TextStyle(color: AppColors.danger),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: p.pillRoseBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      bState.errorMessage!,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: p.pillRoseFg,
+                      ),
+                    ),
                   ),
                 ),
               if (bState.isLoading)
-                const Center(child: CircularProgressIndicator())
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: CircularProgressIndicator()),
+                )
               else if (bState.buildings.isEmpty)
                 const AppEmptyState(
                   message:
@@ -87,7 +124,7 @@ class _BuildingsPageState extends State<BuildingsPage> {
                   buildings: bState.buildings,
                   activeId: bState.activeBuilding?.id,
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: 22),
                 if (bState.activeBuilding != null)
                   _SettingsSection(building: bState.activeBuilding!),
               ],
@@ -109,7 +146,7 @@ class _BuildingsPageState extends State<BuildingsPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Tambah Gedung Baru'),
         content: SizedBox(
-          width: 400,
+          width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -153,6 +190,14 @@ class _BuildingsPageState extends State<BuildingsPage> {
         name: nameCtrl.text.trim(),
         address: addressCtrl.text.trim(),
       );
+      if (context.mounted) {
+        KostToast.show(
+          context,
+          title: 'Gedung Ditambahkan',
+          subtitle: '${codeCtrl.text.trim()} — ${nameCtrl.text.trim()}',
+          tone: KostToastTone.green,
+        );
+      }
     }
   }
 }
@@ -165,14 +210,22 @@ class _HeaderBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     return Row(
       children: [
-        Text('Daftar Gedung', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Daftar Gedung Multi-Tenant',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: p.textPrimary,
+          ),
+        ),
         const Spacer(),
         if (canCreate)
           AppButton(
             label: 'Tambah Gedung',
-            icon: Icons.add,
+            icon: Icons.add_rounded,
             onPressed: onAddPressed,
           ),
       ],
@@ -188,46 +241,97 @@ class _BuildingListWrap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
+      spacing: 16,
+      runSpacing: 16,
       children: [
         for (final b in buildings)
           SizedBox(
-            width: 300,
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                side: BorderSide(
-                  color: b.id == activeId
-                      ? AppColors.primary
-                      : AppColors.border,
-                  width: b.id == activeId ? 2 : 1,
-                ),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                onTap: () =>
-                    context.read<BuildingContextCubit>().selectBuilding(b),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            width: 320,
+            child: KostBoardCard(
+              borderColor: b.id == activeId ? p.amber : null,
+              borderWidth: b.id == activeId ? 2 : 1,
+              onTap: () =>
+                  context.read<BuildingContextCubit>().selectBuilding(b),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        '${b.code} · ${b.name}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: b.id == activeId ? p.amber : p.iconWell,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.apartment_rounded,
+                          size: 18,
+                          color: b.id == activeId
+                              ? const Color(0xFF111113)
+                              : p.textPrimary,
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        b.address,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${b.code} · ${b.name}',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: p.textPrimary,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text('Total kamar: ${b.totalRooms}'),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Text(
+                    b.address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.textSecondary),
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(color: p.border),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total kamar: ${b.totalRooms}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: p.textPrimary,
+                        ),
+                      ),
+                      if (b.id == activeId)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.pillAmberBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Aktif',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: p.pillAmberFg,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -269,15 +373,38 @@ class _SettingsSectionState extends State<_SettingsSection> {
     _feeValueCtrl.text = s.cancellationFeeValue;
   }
 
+  int _activeModuleCount(BuildingSettingsEntity s) {
+    return [
+      s.isFinanceActive,
+      s.isMaintenanceActive,
+      s.isInventoryActive,
+      s.isGuestActive,
+      s.isNotificationActive,
+      s.isAiActive,
+    ].where((e) => e).length;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     return BlocConsumer<BuildingSettingsCubit, BuildingSettingsState>(
       listener: (context, state) {
         if (state.settings != null) _syncControllers(state.settings!);
+        if (state.successMessage != null) {
+          KostToast.show(
+            context,
+            title: 'Pengaturan Disimpan',
+            subtitle: '${widget.building.name} telah diperbarui.',
+            tone: KostToastTone.green,
+          );
+        }
       },
       builder: (context, state) {
         if (state.isLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(child: CircularProgressIndicator()),
+          );
         }
         final draft = _draft ?? state.settings;
         if (draft == null) {
@@ -286,73 +413,130 @@ class _SettingsSectionState extends State<_SettingsSection> {
           );
         }
 
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Kebijakan & Saklar Modul — ${widget.building.name}',
-                  style: Theme.of(context).textTheme.titleMedium,
+        return KostBoardCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kebijakan & Saklar Modul — ${widget.building.name}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Sesuaikan kebijakan pemesanan, DP, pembatalan, dan aktifkan modul opsional per gedung.',
+                        style: TextStyle(fontSize: 12, color: p.textSecondary),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.pillAmberBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${_activeModuleCount(draft)}/6 Modul Aktif',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.pillAmberFg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _PolicyDropdownRow(
+                draft: draft,
+                onChanged: (next) => setState(() => _draft = next),
+              ),
+              const SizedBox(height: 16),
+              _PolicyNumberRow(
+                minMonthsCtrl: _minMonthsCtrl,
+                dpAmountCtrl: _dpAmountCtrl,
+                graceDaysCtrl: _graceDaysCtrl,
+                feeValueCtrl: _feeValueCtrl,
+              ),
+              const SizedBox(height: 22),
+              Divider(color: p.border),
+              const SizedBox(height: 18),
+              Text(
+                'Saklar Modul Opsional (Plug & Play — Uji Skenario A–E)',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: p.textPrimary,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _PolicyDropdownRow(
-                  draft: draft,
-                  onChanged: (next) => setState(() => _draft = next),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _PolicyNumberRow(
-                  minMonthsCtrl: _minMonthsCtrl,
-                  dpAmountCtrl: _dpAmountCtrl,
-                  graceDaysCtrl: _graceDaysCtrl,
-                  feeValueCtrl: _feeValueCtrl,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Saklar Modul Opsional (Plug & Play — Uji Skenario A–E)',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _ModuleToggleGrid(
-                  draft: draft,
-                  onChanged: (next) => setState(() => _draft = next),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (state.errorMessage != null)
-                  Text(
+              ),
+              const SizedBox(height: 12),
+              _ModuleToggleGrid(
+                draft: draft,
+                onChanged: (next) => setState(() => _draft = next),
+              ),
+              const SizedBox(height: 16),
+              if (state.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
                     state.errorMessage!,
-                    style: const TextStyle(color: AppColors.danger),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.pillRoseFg,
+                    ),
                   ),
-                if (state.successMessage != null)
-                  Text(
-                    state.successMessage!,
-                    style: const TextStyle(color: AppColors.success),
-                  ),
-                const SizedBox(height: AppSpacing.sm),
-                AppButton(
-                  label: 'Simpan Pengaturan',
-                  icon: Icons.save_outlined,
-                  isLoading: state.isSaving,
-                  onPressed: () {
-                    final updated = draft.copyWith(
-                      minRentalMonths:
-                          int.tryParse(_minMonthsCtrl.text) ??
-                          draft.minRentalMonths,
-                      dpAmount: _dpAmountCtrl.text.trim(),
-                      cancellationGraceDays:
-                          int.tryParse(_graceDaysCtrl.text) ??
-                          draft.cancellationGraceDays,
-                      cancellationFeeValue: _feeValueCtrl.text.trim(),
-                    );
-                    context.read<BuildingSettingsCubit>().save(
-                      widget.building.id,
-                      updated,
-                    );
-                  },
                 ),
-              ],
-            ),
+              if (state.successMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    state.successMessage!,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.pillGreenFg,
+                    ),
+                  ),
+                ),
+              AppButton(
+                label: 'Simpan Pengaturan',
+                icon: Icons.save_outlined,
+                isLoading: state.isSaving,
+                onPressed: () {
+                  final updated = draft.copyWith(
+                    minRentalMonths:
+                        int.tryParse(_minMonthsCtrl.text) ??
+                        draft.minRentalMonths,
+                    dpAmount: _dpAmountCtrl.text.trim(),
+                    cancellationGraceDays:
+                        int.tryParse(_graceDaysCtrl.text) ??
+                        draft.cancellationGraceDays,
+                    cancellationFeeValue: _feeValueCtrl.text.trim(),
+                  );
+                  context.read<BuildingSettingsCubit>().save(
+                    widget.building.id,
+                    updated,
+                  );
+                },
+              ),
+            ],
           ),
         );
       },
@@ -369,10 +553,11 @@ class _PolicyDropdownRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
+      spacing: 14,
+      runSpacing: 14,
       children: [
         _LabeledDropdown(
+          width: 280,
           label: 'Kebijakan Booking',
           value: draft.bookingPolicy,
           items: const [
@@ -383,18 +568,21 @@ class _PolicyDropdownRow extends StatelessWidget {
           onChanged: (v) => onChanged(draft.copyWith(bookingPolicy: v)),
         ),
         _LabeledDropdown(
+          width: 240,
           label: 'Mode DP / Bayar Awal',
           value: draft.bookingFeeMode,
           items: const ['FULL_MONTH', 'FIXED_DP', 'NO_DP'],
           onChanged: (v) => onChanged(draft.copyWith(bookingFeeMode: v)),
         ),
         _LabeledDropdown(
+          width: 220,
           label: 'Potongan Pembatalan',
           value: draft.cancellationFeeType,
           items: const ['NONE', 'PERCENTAGE', 'FIXED'],
           onChanged: (v) => onChanged(draft.copyWith(cancellationFeeType: v)),
         ),
         _LabeledDropdown(
+          width: 240,
           label: 'Kebijakan Batal Terlambat',
           value: draft.lateCancellationPolicy,
           items: const ['FORFEIT', 'MANUAL_OVERRIDE'],
@@ -408,12 +596,14 @@ class _PolicyDropdownRow extends StatelessWidget {
 
 class _LabeledDropdown extends StatelessWidget {
   const _LabeledDropdown({
+    required this.width,
     required this.label,
     required this.value,
     required this.items,
     required this.onChanged,
   });
 
+  final double width;
   final String label;
   final String value;
   final List<String> items;
@@ -421,11 +611,18 @@ class _LabeledDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     return SizedBox(
-      width: 240,
+      width: width,
       child: DropdownButtonFormField<String>(
         isExpanded: true,
         initialValue: value,
+        dropdownColor: p.surface,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: p.textPrimary,
+        ),
         decoration: InputDecoration(labelText: label),
         items: [
           for (final i in items)
@@ -458,32 +655,32 @@ class _PolicyNumberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.md,
+      spacing: 14,
+      runSpacing: 14,
       children: [
         SizedBox(
-          width: 180,
+          width: 200,
           child: TextField(
             controller: minMonthsCtrl,
             decoration: const InputDecoration(labelText: 'Min Sewa (Bulan)'),
           ),
         ),
         SizedBox(
-          width: 180,
+          width: 200,
           child: TextField(
             controller: dpAmountCtrl,
             decoration: const InputDecoration(labelText: 'Nominal DP (Rp)'),
           ),
         ),
         SizedBox(
-          width: 180,
+          width: 200,
           child: TextField(
             controller: graceDaysCtrl,
             decoration: const InputDecoration(labelText: 'Batas Refund (Hari)'),
           ),
         ),
         SizedBox(
-          width: 180,
+          width: 200,
           child: TextField(
             controller: feeValueCtrl,
             decoration: const InputDecoration(labelText: 'Nilai Potongan'),
@@ -502,65 +699,116 @@ class _ModuleToggleGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final toggles = [
+      (
+        label: 'O1 Finance & Billing',
+        desc: 'Tagihan berkala, DP bertahap, & pengeluaran.',
+        val: draft.isFinanceActive,
+        onChanged: (bool v) => onChanged(draft.copyWith(isFinanceActive: v)),
+      ),
+      (
+        label: 'O2 Maintenance',
+        desc: 'Tiket kerusakan fasilitas & jadwal preventif.',
+        val: draft.isMaintenanceActive,
+        onChanged: (bool v) =>
+            onChanged(draft.copyWith(isMaintenanceActive: v)),
+      ),
+      (
+        label: 'O3 Asset & Inventory',
+        desc: 'Checklist kondisi perabot tiap unit kamar.',
+        val: draft.isInventoryActive,
+        onChanged: (bool v) => onChanged(draft.copyWith(isInventoryActive: v)),
+      ),
+      (
+        label: 'O4 Guest Logging',
+        desc: 'Pencatatan tamu harian & biaya menginap.',
+        val: draft.isGuestActive,
+        onChanged: (bool v) => onChanged(draft.copyWith(isGuestActive: v)),
+      ),
+      (
+        label: 'O5 Notification',
+        desc: 'Pengingat jatuh tempo & status lewat WhatsApp.',
+        val: draft.isNotificationActive,
+        onChanged: (bool v) =>
+            onChanged(draft.copyWith(isNotificationActive: v)),
+      ),
+      (
+        label: 'O6 AI / MCP Assistant',
+        desc: 'Asisten analitik operasional read-only via MCP.',
+        val: draft.isAiActive,
+        onChanged: (bool v) => onChanged(draft.copyWith(isAiActive: v)),
+      ),
+    ];
+
     return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.xs,
+      spacing: 12,
+      runSpacing: 12,
       children: [
-        _ToggleChip(
-          label: 'O1 Finance & Billing',
-          value: draft.isFinanceActive,
-          onChanged: (v) => onChanged(draft.copyWith(isFinanceActive: v)),
-        ),
-        _ToggleChip(
-          label: 'O2 Maintenance',
-          value: draft.isMaintenanceActive,
-          onChanged: (v) => onChanged(draft.copyWith(isMaintenanceActive: v)),
-        ),
-        _ToggleChip(
-          label: 'O3 Asset & Inventory',
-          value: draft.isInventoryActive,
-          onChanged: (v) => onChanged(draft.copyWith(isInventoryActive: v)),
-        ),
-        _ToggleChip(
-          label: 'O4 Guest Logging',
-          value: draft.isGuestActive,
-          onChanged: (v) => onChanged(draft.copyWith(isGuestActive: v)),
-        ),
-        _ToggleChip(
-          label: 'O5 Notification',
-          value: draft.isNotificationActive,
-          onChanged: (v) => onChanged(draft.copyWith(isNotificationActive: v)),
-        ),
-        _ToggleChip(
-          label: 'O6 AI / MCP Assistant',
-          value: draft.isAiActive,
-          onChanged: (v) => onChanged(draft.copyWith(isAiActive: v)),
-        ),
+        for (final t in toggles)
+          _ToggleCard(
+            label: t.label,
+            desc: t.desc,
+            value: t.val,
+            onChanged: t.onChanged,
+          ),
       ],
     );
   }
 }
 
-class _ToggleChip extends StatelessWidget {
-  const _ToggleChip({
+class _ToggleCard extends StatelessWidget {
+  const _ToggleCard({
     required this.label,
+    required this.desc,
     required this.value,
     required this.onChanged,
   });
 
   final String label;
+  final String desc;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 240,
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(label, style: const TextStyle(fontSize: 13)),
-        value: value,
-        onChanged: onChanged,
+    final p = context.kost;
+    return Container(
+      width: 340,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: p.surfaceSubtle,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: value ? p.amber.withValues(alpha: 0.45) : p.border,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(desc, style: TextStyle(fontSize: 11, color: p.textMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Switch(
+            value: value,
+            activeTrackColor: p.amber,
+            activeThumbColor: Colors.white,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

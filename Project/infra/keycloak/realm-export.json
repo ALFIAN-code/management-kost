@@ -1,7 +1,8 @@
 {
   "realm": "kost-management",
   "enabled": true,
-  "displayName": "Sistem Manajemen Kost",
+  "displayName": "KostFlow",
+  "loginTheme": "kostflow",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
   "rememberMe": true,

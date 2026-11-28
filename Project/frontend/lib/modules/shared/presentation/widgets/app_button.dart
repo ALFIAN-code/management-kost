@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/kost_palette.dart';
 
-enum AppButtonVariant { primary, secondary, ghost }
+enum AppButtonVariant { primary, amber, secondary, ghost, danger }
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -22,48 +22,89 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.kost;
     final child = isLoading
-        ? const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
+        ? SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: variant == AppButtonVariant.primary
+                  ? p.navActiveFg
+                  : p.textPrimary,
+            ),
           )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18),
+                Icon(icon, size: 16),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           );
+
+    const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 12);
+    const pillShape = StadiumBorder();
 
     return switch (variant) {
       AppButtonVariant.primary => FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
+          backgroundColor: p.navActiveBg,
+          foregroundColor: p.navActiveFg,
+          shape: pillShape,
+          padding: padding,
+        ),
+        onPressed: isLoading ? null : onPressed,
+        child: child,
+      ),
+      AppButtonVariant.amber => FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.amber,
+          foregroundColor: const Color(0xFF111113),
+          shape: pillShape,
+          padding: padding,
         ),
         onPressed: isLoading ? null : onPressed,
         child: child,
       ),
       AppButtonVariant.secondary => OutlinedButton(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.border),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
+          backgroundColor: p.surface,
+          foregroundColor: p.textPrimary,
+          side: BorderSide(color: p.border),
+          shape: pillShape,
+          padding: padding,
+        ),
+        onPressed: isLoading ? null : onPressed,
+        child: child,
+      ),
+      AppButtonVariant.danger => FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.pillRoseBg,
+          foregroundColor: p.pillRoseFg,
+          shape: pillShape,
+          padding: padding,
         ),
         onPressed: isLoading ? null : onPressed,
         child: child,
       ),
       AppButtonVariant.ghost => TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: p.textSecondary,
+          shape: pillShape,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        ),
         onPressed: isLoading ? null : onPressed,
         child: child,
       ),
