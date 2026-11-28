@@ -1,0 +1,91 @@
+{
+  "realm": "kost-management",
+  "enabled": true,
+  "displayName": "Sistem Manajemen Kost",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "kost-web",
+      "name": "Kost Management Flutter Web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "http://localhost:8081/*",
+        "http://localhost:3000/*",
+        "http://localhost:*"
+      ],
+      "webOrigins": ["*"]
+    },
+    {
+      "clientId": "kost-backend-admin",
+      "name": "Kost Backend Admin Client",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "secret": "kost-backend-admin-secret-dev"
+    }
+  ],
+  "users": [
+    {
+      "username": "owner@kost.local",
+      "email": "owner@kost.local",
+      "firstName": "Pemilik",
+      "lastName": "Kost",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Owner123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin@kost.local",
+      "email": "admin@kost.local",
+      "firstName": "Pengelola",
+      "lastName": "Gedung",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "resident@kost.local",
+      "email": "resident@kost.local",
+      "firstName": "Penghuni",
+      "lastName": "Demo",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Resident123!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-11-28 18:09] Sprint 0 Bagian C — Scaffolding Infra, Backend NestJS/MikroORM, & Frontend Flutter Web
+**Status:** Selesai
+**Dikerjakan:**
+- **Infra (`Project/infra/`):** Menyiapkan `docker-compose.yml` (PostgreSQL 16 + Keycloak 26 + profil `full` backend/frontend), `postgres/init-databases.sql`, `keycloak/realm-export.json` (realm `kost-management`, client `kost-web` PKCE, client `kost-backend-admin`, dan 3 akun demo `owner@kost.local`, `admin@kost.local`, `resident@kost.local`), serta `.env.example`.
+- **Backend (`Project/backend/`):** Menyiapkan NestJS 11 + MikroORM 6 + PostgreSQL, `common/` (envelope interceptor, global exception filter HTTP 422/500, decorator, pagination DTO, `BaseTimestampEntity`), `gateway/` (`JwtAuthGuard` JWKS, `TenantScopeGuard`, `ModuleToggleGuard`, `PermissionGuard`, `ModuleRegistryService`, event & query ports), `adapters/` (port payment & notification), `auth/` & `building/` entities + service + `GET /api/v1/auth/me`, 8 modul skeleton, `GET /api/v1/health`, `Migration20261128000001_InitAuthAndBuilding`, Swagger `/api/docs`, serta 5 unit test suite.
+- **Frontend (`Project/frontend/`):** Menyiapkan Flutter Web `3.41.2` Clean Architecture (`core/` env, theme tokens, `DioClient`, `TokenStorage` conditional web/VM, `OidcService` PKCE, GetIt DI, AutoRoute `app_router.gr.dart`; `modules/shared/` `AppButton` & `AppShellScaffold`; `modules/auth/` entity, repository, 4 usecase, datasource, `AuthBloc`, `LoginPage`, `OidcCallbackPage`, `DashboardHomePage`; serta widget test & `Dockerfile`/`nginx.conf`).
+**File yang diubah:**
+- `Project/infra/{docker-compose.yml,.env.example,postgres/init-databases.sql,keycloak/realm-export.json}`
+- `Project/backend/**` (konfigurasi, `src/`, `test/`, `Dockerfile`, `.env.example`, `.gitignore`)
+- `Project/frontend/**` (`pubspec.yaml`, `lib/`, `test/widget_test.dart`, `Dockerfile`, `nginx.conf`)
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Menyalakan OrbStack/Docker daemon di mesin lokal untuk verifikasi `docker compose up -d` + migration + login OIDC end-to-end.
+- Masuk Sprint 1 (4 modul Core + Occupancy Dashboard).
+**Catatan/masalah:**
+- `docker compose config` valid, `npm run build`/`lint`/`test` backend lulus (11/11 test), `flutter analyze` 0 issue, dan `flutter test` lulus. Pengujian runtime container ditunda karena Docker daemon (OrbStack) sedang tidak aktif.
+
+---
+
 ## [2026-11-28 17:52] Sprint 0 Bagian B — Ratifikasi ADR-015/016, Revisi ERD 22 Tabel, & Sinkronisasi Docs Stack/API
 **Status:** Selesai
 **Dikerjakan:**

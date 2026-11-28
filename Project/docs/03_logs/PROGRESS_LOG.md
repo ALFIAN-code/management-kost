@@ -2,6 +2,26 @@
 
 ---
 
+## [2026-11-28 18:09] Sprint 0 Bagian C — Scaffolding Infra, Backend NestJS/MikroORM, & Frontend Flutter Web
+
+**Status:** Selesai
+**Dikerjakan:**
+- Menyiapkan `Project/infra/` (`docker-compose.yml`, `init-databases.sql`, `realm-export.json`, `.env.example`).
+- Menyiapkan `Project/backend/` (NestJS 11 + MikroORM 6 + PostgreSQL, `GatewayModule` 4 guard + `ModuleRegistry`, `AuthModule`, `BuildingModule`, 8 modul skeleton, migration awal M1+M2, `/api/v1/health`, `/api/v1/auth/me`, Swagger `/api/docs`, dan 5 unit test suite lulus).
+- Menyiapkan `Project/frontend/` (Flutter Web `3.41.2` Clean Architecture, OIDC PKCE `OidcService`, `DioClient`, `AutoRoute`, `AuthBloc`, `LoginPage`, `OidcCallbackPage`, `DashboardHomePage`, `AppShellScaffold`, widget test lulus, `flutter analyze` 0 issue).
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`
+- `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`
+- `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Verifikasi live Docker Compose + migration + OIDC login setelah OrbStack dinyalakan.
+- Lanjut ke Sprint 1 (4 modul Core + Dashboard).
+**Catatan/masalah:**
+- Docker daemon (OrbStack) sedang tidak aktif sehingga hanya sintaks `docker compose config` yang diverifikasi; runtime container dijalankan setelah daemon aktif.
+
+---
+
 ## [2026-11-28 17:52] Reset Hub `Project/docs/` ke Arsitektur Baru (NestJS + MikroORM + Flutter Web)
 
 **Status:** Selesai
