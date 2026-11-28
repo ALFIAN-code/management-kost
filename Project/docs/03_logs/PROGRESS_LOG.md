@@ -2,6 +2,24 @@
 
 ---
 
+## [2026-11-28 22:22] Perbaikan Tema Login Keycloak, Tombol Back Standar, & Desain Kebijakan Gedung
+
+**Status:** Selesai
+**Dikerjakan:**
+- Memperbaiki CSS PatternFly v5 tema `kostflow` (lebar kartu login 440px dan unified password input group `.pf-v5-c-input-group`), lalu restart `kost-keycloak`.
+- Menambahkan tombol back standar di kiri judul (`AppShellScaffold.onBack`) pada `RoomDetailPage` dan `RoomFormPage`.
+- Menata ulang `_SettingsSection` (`buildings_page.dart`) menjadi 3 sub-seksi terstruktur dengan label Bahasa Indonesia + penjelasan dinamis untuk seluruh opsi enum kebijakan gedung & disable otomatis field kondisional, serta menyamakan label enum di `rooms_page.dart` dan `room_detail_page.dart`.
+- Memperbarui `pages_widget_test.dart`; `flutter analyze` **0 issue**, `flutter test` **27/27 lulus**, `flutter build web --release` sukses.
+**Dokumen yang diupdate:**
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Lanjut ke **Sprint 2** (`finance` + Midtrans) setelah pengguna selesai mengecek UI.
+**Catatan/masalah:**
+- Jawaban teknis 1 akun multi-role dicatat untuk diskusi pengujian RBAC.
+
+---
+
 ## [2026-11-28 22:10] Penyatuan Modul Kamar & Kontrak Berbasis Izin, Nested Sidebar Statis, & Upload Foto Lokal
 
 **Status:** Selesai

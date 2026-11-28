@@ -91,6 +91,15 @@ List<KostNavCategory> buildKostNavCategories(AuthUser user) {
   ];
 }
 
+String kostBookingPolicyLabel(String code) {
+  return switch (code) {
+    'ADMIN_ASSIGN_ONLY' => 'Khusus Alokasi Pengelola',
+    'SELF_SERVICE_INSTANT' => 'Otomatis (Instan)',
+    'SELF_SERVICE_APPROVAL' => 'Butuh Persetujuan Staf',
+    _ => code,
+  };
+}
+
 class AppShellScaffold extends StatelessWidget {
   const AppShellScaffold({
     super.key,
@@ -99,6 +108,8 @@ class AppShellScaffold extends StatelessWidget {
     required this.body,
     this.headerFilters,
     this.headerActions,
+    this.onBack,
+    this.backTooltip = 'Kembali',
   });
 
   final String title;
@@ -106,6 +117,8 @@ class AppShellScaffold extends StatelessWidget {
   final Widget body;
   final Widget? headerFilters;
   final Widget? headerActions;
+  final VoidCallback? onBack;
+  final String backTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +134,8 @@ class AppShellScaffold extends StatelessWidget {
             isWide: isWide,
             headerFilters: headerFilters,
             headerActions: headerActions,
+            onBack: onBack,
+            backTooltip: backTooltip,
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -243,6 +258,8 @@ class AppShellScaffold extends StatelessWidget {
                       isWide: isWide,
                       headerFilters: headerFilters,
                       headerActions: headerActions,
+                      onBack: onBack,
+                      backTooltip: backTooltip,
                     ),
                     Expanded(
                       child: SingleChildScrollView(
@@ -266,18 +283,58 @@ class AppShellScaffold extends StatelessWidget {
   }
 }
 
+class _HeaderBackButton extends StatelessWidget {
+  const _HeaderBackButton({required this.onPressed, required this.tooltip});
+
+  final VoidCallback onPressed;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.kost;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: p.surface,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: p.border),
+            ),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              size: 19,
+              color: p.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PageHeaderSection extends StatelessWidget {
   const _PageHeaderSection({
     required this.title,
     required this.isWide,
     this.headerFilters,
     this.headerActions,
+    this.onBack,
+    this.backTooltip = 'Kembali',
   });
 
   final String title;
   final bool isWide;
   final Widget? headerFilters;
   final Widget? headerActions;
+  final VoidCallback? onBack;
+  final String backTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -298,15 +355,27 @@ class _PageHeaderSection extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: isWide ? 25 : 21,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
-                  height: 1.15,
-                  color: p.textPrimary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onBack != null) ...[
+                    _HeaderBackButton(onPressed: onBack!, tooltip: backTooltip),
+                    const SizedBox(width: 12),
+                  ],
+                  Flexible(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isWide ? 25 : 21,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                        height: 1.15,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               ?headerActions,
             ],
@@ -328,6 +397,8 @@ class _StandaloneEditorialHeader extends StatelessWidget {
     required this.isWide,
     this.headerFilters,
     this.headerActions,
+    this.onBack,
+    this.backTooltip = 'Kembali',
   });
 
   final String title;
@@ -335,6 +406,8 @@ class _StandaloneEditorialHeader extends StatelessWidget {
   final bool isWide;
   final Widget? headerFilters;
   final Widget? headerActions;
+  final VoidCallback? onBack;
+  final String backTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -361,6 +434,10 @@ class _StandaloneEditorialHeader extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (onBack != null) ...[
+                    _HeaderBackButton(onPressed: onBack!, tooltip: backTooltip),
+                    const SizedBox(width: 12),
+                  ],
                   if (isWide)
                     Flexible(
                       child: Text(

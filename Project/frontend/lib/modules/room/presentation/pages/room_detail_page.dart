@@ -99,40 +99,39 @@ class _RoomDetailPageState extends State<RoomDetailPage> {
                 ? 'Detail Kamar'
                 : 'Kamar ${room.roomNumber} · ${room.roomTypeName}',
             activeRouteName: RoomsRoute.name,
-            headerActions: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                AppButton(
-                  label: 'Kembali',
-                  icon: Icons.arrow_back_rounded,
-                  variant: AppButtonVariant.secondary,
-                  onPressed: () {
-                    if (Router.maybeOf(context) != null) {
-                      context.router.navigate(const RoomsRoute());
-                    }
-                  },
-                ),
-                if (room != null && canWrite)
-                  AppButton(
-                    label: 'Edit Kamar',
-                    icon: Icons.edit_outlined,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: () {
-                      if (Router.maybeOf(context) != null) {
-                        context.router.navigate(RoomEditRoute(roomId: room.id));
-                      }
-                    },
-                  ),
-                if (room != null && canDelete)
-                  AppButton(
-                    label: 'Hapus',
-                    icon: Icons.delete_outline_rounded,
-                    variant: AppButtonVariant.danger,
-                    onPressed: () => _confirmDelete(context, room),
-                  ),
-              ],
-            ),
+            onBack: () {
+              if (Router.maybeOf(context) != null) {
+                context.router.navigate(const RoomsRoute());
+              }
+            },
+            headerActions: room != null && (canWrite || canDelete)
+                ? Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (canWrite)
+                        AppButton(
+                          label: 'Edit Kamar',
+                          icon: Icons.edit_outlined,
+                          variant: AppButtonVariant.secondary,
+                          onPressed: () {
+                            if (Router.maybeOf(context) != null) {
+                              context.router.navigate(
+                                RoomEditRoute(roomId: room.id),
+                              );
+                            }
+                          },
+                        ),
+                      if (canDelete)
+                        AppButton(
+                          label: 'Hapus',
+                          icon: Icons.delete_outline_rounded,
+                          variant: AppButtonVariant.danger,
+                          onPressed: () => _confirmDelete(context, room),
+                        ),
+                    ],
+                  )
+                : null,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -740,7 +739,7 @@ class _RoomActionCardState extends State<_RoomActionCard> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Persetujuan: ${policy.bookingPolicy == 'auto_approve' ? 'Otomatis' : 'Butuh Approval'} · Min. $minMonths bulan',
+                    'Persetujuan: ${kostBookingPolicyLabel(policy.bookingPolicy)} · Min. $minMonths bulan',
                     style: TextStyle(fontSize: 12, color: p.textSecondary),
                   ),
                 ],

@@ -519,6 +519,9 @@ void main() {
   ) async {
     await pumpPage(tester, const BuildingsPage());
     expect(find.text('GDG-A · Kost Melati Utama'), findsOneWidget);
+    expect(find.text('1. Aturan Pemesanan & Uang Muka'), findsOneWidget);
+    expect(find.text('2. Aturan Pembatalan & Refund'), findsOneWidget);
+    expect(find.text('Pesan Mandiri + Persetujuan Staf'), findsOneWidget);
     expect(find.text('O1 Finance & Billing'), findsOneWidget);
     expect(find.text('O6 AI / MCP Assistant'), findsOneWidget);
   });
@@ -592,6 +595,12 @@ void main() {
         const RoomDetailPage(roomId: 'r1', buildingId: 'b1'),
       );
       expect(find.text('Kamar A101 · Deluxe AC'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.text('Kembali'), findsNothing);
+      expect(
+        find.text('Persetujuan: Butuh Persetujuan Staf · Min. 3 bulan'),
+        findsOneWidget,
+      );
       expect(find.text('Kamar nyaman menghadap taman'), findsOneWidget);
       expect(find.text('Ajukan Sewa Kamar'), findsWidgets);
     },

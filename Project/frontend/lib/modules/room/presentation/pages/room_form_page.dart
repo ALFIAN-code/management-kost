@@ -115,16 +115,11 @@ class _RoomFormPageState extends State<RoomFormPage> {
     return AppShellScaffold(
       title: _isEdit ? 'Edit Unit Kamar' : 'Tambah Unit Kamar',
       activeRouteName: RoomsRoute.name,
-      headerActions: AppButton(
-        label: 'Kembali',
-        icon: Icons.arrow_back_rounded,
-        variant: AppButtonVariant.secondary,
-        onPressed: () {
-          if (Router.maybeOf(context) != null) {
-            context.router.navigate(const RoomsRoute());
-          }
-        },
-      ),
+      onBack: () {
+        if (Router.maybeOf(context) != null) {
+          context.router.navigate(const RoomsRoute());
+        }
+      },
       body: _isLoading
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: 64),

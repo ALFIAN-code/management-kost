@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-11-28 22:22] Perbaikan Tema Login Keycloak, Tombol Back Standar, & Desain Kebijakan Gedung
+**Status:** Selesai
+**Dikerjakan:**
+- **Tema Login Keycloak (`Project/infra/keycloak/themes/kostflow/`):** Memperbaiki bug CSS lebar container PatternFly v5 (`.pf-v5-c-login__container` / `.pf-v5-c-login__main` 440px tanpa overflow padding) serta menyatukan wrapper input kata sandi + tombol lihat password (`.pf-v5-c-input-group`) agar bebas garis putus/border ganda, lalu me-restart `kost-keycloak` dan memverifikasi CSS baru disajikan live.
+- **Tombol Back Standar di Kiri Header (`app_shell_scaffold.dart`, `room_detail_page.dart`, `room_form_page.dart`):** Menambahkan parameter `onBack` pada `AppShellScaffold` yang menampilkan tombol ikon lingkaran `Icons.arrow_back_rounded` di sebelah kiri judul halaman; menghapus tombol teks `Kembali` di sisi kanan `RoomDetailPage` dan `RoomFormPage`.
+- **Redesign Kebijakan & Saklar Modul (`buildings_page.dart`) + Label Enum Konsisten (`rooms_page.dart`, `room_detail_page.dart`):** Mengganti kode enum mentah (`SELF_SERVICE_APPROVAL`, `FIXED_DP`, `PERCENTAGE`, `FORFEIT`, dll.) menjadi label Bahasa Indonesia + teks penjelasan dinamis di bawah tiap field, menata ulang `_SettingsSection` ke 3 sub-kartu terstruktur (*1. Aturan Pemesanan & Uang Muka*, *2. Aturan Pembatalan & Refund*, *3. Saklar Modul Opsional*) dengan disable otomatis input `Nominal DP` / `Nilai Potongan` saat tidak relevan, serta menyamakan helper `kostBookingPolicyLabel`.
+- **Verifikasi:** `dart format .`, `flutter analyze` (**0 issue**), `flutter test` (**27/27 test lulus**), `flutter build web --release` sukses; CSS Keycloak live dan `:8081` / `:3001` terverifikasi aktif.
+**File yang diubah:**
+- `Project/infra/keycloak/themes/kostflow/login/resources/css/kostflow.css`
+- `Project/frontend/lib/modules/{shared/presentation/widgets/app_shell_scaffold.dart,room/presentation/pages/{room_detail_page.dart,room_form_page.dart,rooms_page.dart},building/presentation/pages/buildings_page.dart}`
+- `Project/frontend/test/pages_widget_test.dart`
+**Dokumen yang diupdate:**
+- `Docs/00_overview/STATE.md`, `Docs/03_logs/PROGRESS_LOG.md`
+- `Project/docs/00_overview/STATE.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Konfirmasi visual ulang dari pengguna pada `:8081` dan Keycloak login, lalu lanjut ke Sprint 2 (`finance` + Midtrans).
+**Catatan/masalah:**
+- Terkait pertanyaan pengguna soal 1 akun memegang 2 role: skema `user_roles` di backend sudah mendukung multi-role per user/gedung, namun untuk uji coba pemisahan izin Staf vs Penghuni tetap disarankan memakai akun uji terpisah (mis. Normal Window vs Private Window) agar izin union RBAC tidak saling menimpa.
+
+---
+
 ## [2026-11-28 22:10] Penyatuan Modul Kamar & Kontrak Berbasis Izin, Nested Sidebar Statis, & Upload Foto Lokal
 **Status:** Selesai
 **Dikerjakan:**

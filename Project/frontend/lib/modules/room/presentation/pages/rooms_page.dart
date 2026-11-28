@@ -1004,7 +1004,7 @@ class _CatalogBuildingBanner extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'Min. sewa ${policy.minRentalMonths} bln · ${policy.bookingPolicy == 'auto_approve' ? 'Auto Approve' : 'Approval Staf'}',
+                  'Min. sewa ${policy.minRentalMonths} bln · ${kostBookingPolicyLabel(policy.bookingPolicy)}',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
