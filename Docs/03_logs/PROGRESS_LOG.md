@@ -4,6 +4,27 @@
 
 ---
 
+## [2026-11-30 13:33] Setup CI/CD GitHub Actions, Produksi CachyOS, & Cloudflare Tunnel
+**Status:** Selesai (Menunggu registrasi token Self-Hosted Runner & `git push origin develop`)
+**Dikerjakan:**
+- **Workflow CI/CD (`.github/workflows/ci-cd.yml`):** Pipeline otomatis pada `pull_request` dan `push` ke `develop` (path filter `Project/**`):
+  - Parallel CI: `backend-ci` (`npm ci`, `lint`, `build`, `test`) & `frontend-ci` (`flutter pub get`, `dart format`, `flutter analyze`, `flutter test` dengan cache pub/dart_tool).
+  - `build-images`: Build & push multi-stage Docker image ke GHCR (`kostflow-backend`, `kostflow-frontend`) dengan `--dart-define` produksi.
+  - `deploy-cachyos`: Deploy otomatis ke `/home/alfian/deploy/kostflow` via self-hosted runner + `npx mikro-orm migration:up` + healthcheck.
+- **Konfigurasi Produksi (`Project/`):** Memindahkan `@mikro-orm/cli` ke `dependencies` (`package.json`), memperbarui `Project/backend/Dockerfile` (`uploads/rooms`), `Project/frontend/Dockerfile` (`ARG` build-time env), menambah `Project/infra/docker-compose.prod.yml` (port backend `3001` agar tidak bentrok dgn `wa_gateway:3000`), dan menambah redirect URI produksi ke `realm-export.json`.
+- **Server `cachyos` & Cloudflare Tunnel:** Menambahkan CNAME DNS + ingress Cloudflare Tunnel (`kost.allvvnt.my.id`, `api-kost.allvvnt.my.id`, `auth-kost.allvvnt.my.id`), menyalakan `kost-postgres` & `kost-keycloak` di `/home/alfian/deploy/kostflow`, serta menyiapkan binary GitHub Actions Runner di `/home/alfian/actions-runner/`.
+**File yang diubah:**
+- `.github/workflows/ci-cd.yml`
+- `Project/backend/{Dockerfile,package.json,package-lock.json}`
+- `Project/frontend/Dockerfile`
+- `Project/infra/{docker-compose.prod.yml,keycloak/realm-export.json}`
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Daftarkan token runner di `/home/alfian/actions-runner` (`./config.sh ...` & `./svc.sh start`) dan `git push origin develop` untuk memicu deploy pertama.
+
+---
+
 ## [2026-11-28 22:25] Redesain Halaman SSO Login Sesuai Mockup Responsif Desktop & Mobile
 **Status:** Selesai
 **Dikerjakan:**

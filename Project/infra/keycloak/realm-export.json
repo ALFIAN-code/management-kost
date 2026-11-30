@@ -24,6 +24,8 @@
         "pkce.code.challenge.method": "S256"
       },
       "redirectUris": [
+        "https://kost.allvvnt.my.id/*",
+        "https://api-kost.allvvnt.my.id/*",
         "http://localhost:8081/*",
         "http://localhost:3000/*",
         "http://localhost:*"

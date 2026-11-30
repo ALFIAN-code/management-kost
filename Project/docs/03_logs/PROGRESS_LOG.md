@@ -2,6 +2,20 @@
 
 ---
 
+## [2026-11-30 13:33] Setup CI/CD GitHub Actions, Produksi CachyOS, & Cloudflare Tunnel
+
+**Status:** Selesai (Menunggu token Self-Hosted Runner & `git push origin develop`)
+**Dikerjakan:**
+- Menambahkan `.github/workflows/ci-cd.yml` (parallel `backend-ci` & `frontend-ci`, `build-images` ke GHCR, dan `deploy-cachyos` via self-hosted runner).
+- Memperbarui `Project/backend/{Dockerfile,package.json,package-lock.json}`, `Project/frontend/Dockerfile`, `Project/infra/docker-compose.prod.yml`, dan `realm-export.json`.
+- Menyiapkan `/home/alfian/deploy/kostflow` (`kost-postgres` & `kost-keycloak` aktif), route Cloudflare Tunnel (`kost.allvvnt.my.id`, `api-kost.allvvnt.my.id`, `auth-kost.allvvnt.my.id`), serta `/home/alfian/actions-runner/`.
+**Dokumen yang diupdate:**
+- `Docs/03_logs/PROGRESS_LOG.md`, `Project/docs/03_logs/PROGRESS_LOG.md`
+**Belum selesai / next steps:**
+- Registrasi token Self-Hosted Runner di `cachyos` dan `git push origin develop`.
+
+---
+
 ## [2026-11-28 22:25] Redesain Halaman SSO Login Sesuai Mockup Responsif Desktop & Mobile
 
 **Status:** Selesai

@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kost-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kost_management}
+      POSTGRES_USER: ${POSTGRES_USER:-kost_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kost_secret_prod_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kost_admin} -d ${POSTGRES_DB:-kost_management}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: kost-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-kost_admin}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-kost_secret_prod_change_me}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_prod_change_me}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-https://auth-kost.allvvnt.my.id}
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak/themes/kostflow:/opt/keycloak/themes/kostflow:ro
+
+  backend:
+    image: ghcr.io/alfian-code/kostflow-backend:latest
+    container_name: kost-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-kost_management}
+      DB_USER: ${POSTGRES_USER:-kost_admin}
+      DB_PASS: ${POSTGRES_PASSWORD:-kost_secret_prod_change_me}
+      KEYCLOAK_ISSUER_URL: ${KEYCLOAK_PUBLIC_URL:-https://auth-kost.allvvnt.my.id}/realms/${KEYCLOAK_REALM:-kost-management}
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-kost-management}/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_REALM: ${KEYCLOAK_REALM:-kost-management}
+      KEYCLOAK_CLIENT_ID: kost-web
+      BOOTSTRAP_OWNER_EMAIL: ${BOOTSTRAP_OWNER_EMAIL:-owner@kost.local}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://kost.allvvnt.my.id,http://localhost:8081}
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - uploads_data:/app/uploads
+
+  frontend:
+    image: ghcr.io/alfian-code/kostflow-frontend:latest
+    container_name: kost-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8081:80"
+
+volumes:
+  postgres_data:
+  uploads_data:
